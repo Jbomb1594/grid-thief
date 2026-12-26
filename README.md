@@ -1,0 +1,37 @@
+# Grid Thief
+
+Live two-player sudoku for Android phones. **Race**: a grid each, first to finish wins. **VS**: one shared grid, most points wins.
+
+## Put it online (free, about 15 minutes, works from a phone)
+
+1. Unzip this folder.
+2. Make a free account at github.com. Create a new repository called `grid-thief`, choose "uploading an existing file", and upload every file from the folder. Commit.
+3. Make a free account at render.com, signing in with GitHub.
+4. Choose New, then Web Service, and pick the `grid-thief` repository. Set:
+   - Language: Node
+   - Build command: `npm install`
+   - Start command: `npm start`
+   - Instance type: Free
+5. When it finishes, Render shows your address, ending in `.onrender.com`. That is your app.
+
+## Put it on each phone
+
+Open the address in Chrome, tap the three-dot menu, then "Add to Home screen". It gets its own icon and opens full screen.
+
+## Play
+
+One player taps Race or VS and sends the invite link or reads out the code. The other enters the code and taps Join. The player who made the match picks the difficulty and starts it.
+
+## Good to know
+
+- On Render's free plan the server sleeps after 15 quiet minutes. The first person to open the app may wait about a minute.
+- Matches live in the server's memory. If it sleeps or restarts, unfinished matches and win counts are cleared.
+- If a phone drops its connection, reopening the app puts that player back in the match.
+
+## Change the rules
+
+In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `CLUES` sets how many digits each difficulty starts with, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
+
+## Run it on a computer
+
+`npm install`, then `npm start`, then open http://localhost:3000

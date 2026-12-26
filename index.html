@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grid Thief</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFC72E">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&display=swap">
+<style>
+:root{--ink:#17162B;--sun:#FFC72E;--blue:#2340E0;--pink:#D42A63;--mist:#F0EFF5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:600 16px/1.4 'Red Hat Display',system-ui,sans-serif;color:var(--ink);background:var(--sun);overscroll-behavior:none}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+#app{min-height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:max(24px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+.btn{min-height:54px;width:100%;border-radius:14px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.ink{background:var(--ink);color:#fff}.line{background:none;border:2px solid currentColor}.blue{background:var(--blue);color:#fff}.sun{background:var(--sun);color:var(--ink)}.white{background:#fff}
+.btn:disabled{background:#DEDDE8;color:#5D5C72;cursor:default}
+.col{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid currentColor;font-size:17px}
+.row:first-child{border-top-width:2px}.row b{font-weight:800;text-align:right}
+.field{height:54px;width:100%;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:0 16px;font-size:18px;font-weight:700}
+.err{background:#fff;color:#8E0B2C;border-radius:12px;padding:10px 14px}
+.pick{border-radius:18px;padding:18px;min-height:164px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left}
+.pick strong{display:block;font-size:38px;line-height:1.1;font-weight:800}
+.art{flex:none;position:relative;width:128px;height:128px}
+.mini{display:grid;grid-template-columns:repeat(9,1fr);background:#fff;border-radius:7px;padding:4px;gap:1px}
+.mini i{border-radius:2px;aspect-ratio:1}
+.back{width:44px;height:44px;margin-left:-12px;background:none;padding:10px}
+.code{font-size:clamp(48px,17vw,72px);line-height:1;font-weight:800}
+.disc{width:38px;height:38px;border-radius:10px;color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.levels button{height:46px;border-radius:10px;background:var(--mist);font-size:15px;font-weight:700;padding:0}
+.levels [aria-pressed=true]{background:var(--ink);color:#fff}.levels button:disabled{cursor:default}
+/* game */
+.game{--b:min(100vw - 24px,100svh - 336px,456px);background:#fff;padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));align-items:center;gap:8px}
+.game>*{width:max(var(--b),min(100vw - 24px,340px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.top button{background:none;height:44px;padding:0 8px 0 0;font-weight:700}
+.top span{font-weight:700;text-align:right}.clock{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.lane{display:grid;grid-template-columns:72px 1fr 44px;gap:8px;align-items:center;height:28px;font-weight:700}
+.lane span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lane span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:16px;border-radius:8px;background:#ECEBF2;overflow:hidden}.track i{display:block;height:100%;border-radius:8px;transition:width .25s}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#fff}
+.scores div{height:60px;border-radius:14px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.scores div:last-child{flex-direction:row-reverse}.scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores b{font-size:38px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#board{width:var(--b);height:var(--b);display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+#board button{padding:0;border-radius:0;background:#fff;border-right:1px solid #CFCEDA;border-bottom:1px solid #CFCEDA;font-size:calc(var(--b)*.066);line-height:1;font-weight:800;display:grid;place-items:center;overflow:hidden}
+#board button:nth-child(3n){border-right:2px solid var(--ink)}#board button:nth-child(9n){border-right:0}
+#board button:nth-child(n+19):nth-child(-n+27),#board button:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}#board button:nth-child(n+73){border-bottom:0}
+#board button:focus-visible{outline-offset:-3px}
+#board .near{background:var(--mist)}#board .prize{background:#FFEFB8;font-size:calc(var(--b)*.042)}
+#board .o1{background:#D3DAFF;color:var(--blue)}#board .o2{background:#FFD6E3;color:#A3154A}#board .mine{color:var(--blue);font-weight:700}
+#board .hit{background:var(--sun)}#board .wait{color:#5D5C72}#board .bad{background:#fff;color:#B00F38;text-decoration:line-through}
+.notes{width:100%;height:100%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;font-size:calc(var(--b)*.029);font-weight:700;color:#4A4960;padding:1px}
+.tabs{height:46px;padding:3px;border-radius:12px;background:var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.tabs button{border-radius:9px;background:none;color:#fff;font-weight:700;padding:0}.tabs [aria-pressed=true]{background:#fff;color:var(--ink)}
+.lock{height:46px;border-radius:12px;background:#FFDCE3;color:#8E0B2C;display:grid;place-items:center;font-weight:700}
+dialog{width:min(100vw - 40px,360px);border:0;border-radius:20px;padding:24px;background:#fff;color:var(--ink)}dialog[open]{display:grid;gap:12px}dialog h2{font-size:26px;line-height:1.1;font-weight:800}dialog p{margin-bottom:6px;font-size:17px}dialog::backdrop{background:#17162Bb3}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.pad button{height:clamp(46px,7.2svh,62px);border-radius:12px;background:var(--ink);color:#fff;font-size:26px;font-weight:700;padding:0}
+.pad .off{background:var(--mist);color:#5D5C72}.pad [aria-pressed=true]{background:var(--sun);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.pad #notes{font-size:15px}.pad #notes[aria-pressed=false]{background:var(--mist);color:var(--ink)}
+.count{position:fixed;inset:0;background:var(--sun);display:grid;place-content:center;justify-items:center;gap:8px;text-align:center}
+.count b{font-size:min(56vw,260px);line-height:.9;font-weight:800}
+.done{background:var(--blue);color:#fff}.done h1{font-size:clamp(38px,11.5vw,50px);line-height:1.04;font-weight:800;overflow-wrap:anywhere}
+.podium{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;text-align:center;font-size:19px;font-weight:700}
+.podium div div{border-radius:12px;margin-top:8px;padding:16px 4px;display:flex;flex-direction:column;justify-content:space-between}
+.podium b{font-size:clamp(52px,19vw,88px);line-height:1;font-weight:800}
+.net{position:fixed;left:12px;right:12px;bottom:12px;max-width:456px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;text-align:center;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="net" id="net" role="status" hidden></div>
+<script>
+{
+const $ = (s) => document.querySelector(s), app = $('#app');
+const store = { get: (k) => { try { return localStorage.getItem('nf-' + k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem('nf-' + k, v) : localStorage.removeItem('nf-' + k); } catch {} } };
+const COLORS = ['#2340E0', '#D42A63'], BONUS = 3, LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
+const boxOf = (i) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
+const near = (a, b) => Math.floor(a / 9) === Math.floor(b / 9) || a % 9 === b % 9 || boxOf(a) === boxOf(b);
+const LINES = [];
+for (let n = 0; n < 9; n++) for (const f of [(i) => Math.floor(i / 9), (i) => i % 9, boxOf]) LINES.push([...Array(81).keys()].filter((i) => f(i) === n));
+const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const pretty = (c) => c.replace(/(\d+)$/, ' $1');
+
+let ws, S = null, at = 0, view = '', error = '', wanted = null, retry = 0, wake = null;
+let ui = { byNumber: store.get('input') !== 'square', num: 0, sel: 40, notesOn: false, notes: {}, wait: {}, bad: null, lockEnd: 0, game: -1 };
+const invite = (new URLSearchParams(location.search).get('code') || '').toUpperCase().slice(0, 8);
+
+// ---------- connection ----------
+const say = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+function net(text) { $('#net').hidden = !text; $('#net').textContent = text; }
+function connect() {
+  clearTimeout(retry);
+  const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  sock.onopen = () => {
+    net('');
+    const seat = store.get('seat');
+    if (seat) { const [code, token] = seat.split('.'); say({ t: 'rejoin', code, token }); }
+    else if (wanted) { say(wanted); wanted = null; }
+  };
+  sock.onmessage = (e) => { if (sock === ws) hear(JSON.parse(e.data)); };
+  sock.onclose = () => { if (sock !== ws) return; if (S || wanted) net('Connecting…'); retry = setTimeout(connect, 1500); };
+}
+function hear(m) {
+  if (m.t === 'seat') return store.set('seat', m.code + '.' + m.token);
+  if (m.t === 'gone') { store.set('seat', ''); error = m.why; S = null; if (wanted) { const w = wanted; wanted = null; return say(w); } return draw(); }
+  if (m.t === 'wrong') {
+    delete ui.wait[m.i];
+    ui.bad = { i: m.i, d: m.d }; ui.lockEnd = Date.now() + m.lock;
+    if (navigator.vibrate) navigator.vibrate(120);
+    return draw();
+  }
+  if (m.t !== 'state') return;
+  S = m; at = Date.now(); error = '';
+  if (ui.game !== m.game) Object.assign(ui, { game: m.game, num: 0, sel: 40, notesOn: false, notes: {}, wait: {}, bad: null, lockEnd: 0 });
+  if (m.lock) ui.lockEnd = at + m.lock;
+  if (m.board) for (const i in ui.wait) if (m.board[i] !== '0' || m.lock) delete ui.wait[i];
+  if (m.left) store.set('seat', '');
+  draw();
+}
+function ask(m) { error = ''; if (ws && ws.readyState === 1) say(m); else { wanted = m; net('Connecting…'); } }
+function leave() { say({ t: 'leave' }); store.set('seat', ''); S = null; if (invite) history.replaceState(null, '', '/'); draw(); }
+
+// ---------- drawing ----------
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const rival = () => S.players[1 - S.me];
+const row = (a, b) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+function draw() {
+  const next = !S ? 'home' : S.phase;
+  if (next !== view) { view = next; scrollTo(0, 0); ({ home, lobby, count, play, done })[view](); keepAwake(); }
+  else if (view === 'home') { const e = $('#err'); e.textContent = error; e.hidden = !error; }
+  else if (view === 'play') paint();
+  else if (view !== 'count') ({ lobby, done })[view]();
+}
+function home() {
+  const mini = (f) => `<span class="mini">${[...'309000510805090040200300006608000000502106407000000109100009003080020701027000604'].map((v, i) => `<i style="background:${v !== '0' ? '#17162B' : f(i * 37 % 83)}"></i>`).join('')}</span>`;
+  const b = COLORS[0], p = COLORS[1], g = '#DEDDE8';
+  app.innerHTML = `<section class="screen">
+<h1 style="font-size:30px;font-weight:800;line-height:1.1">Grid Thief</h1>
+<p class="err" id="err" role="alert" ${error ? '' : 'hidden'}>${esc(error)}</p>
+<div><label for="name">Your name</label><input class="field" id="name" maxlength="14" autocomplete="nickname" value="${esc(store.get('name'))}" style="margin-top:4px"></div>
+<div class="col" ${invite ? 'style="order:1"' : ''}>
+<button class="pick white" id="race"><span><strong>Race</strong>A grid each. First to finish wins.</span><span class="art" aria-hidden="true"><span style="position:absolute;left:0;top:0;width:80px;border:2px solid;border-radius:9px">${mini((k) => (k < 50 ? b : g))}</span><span style="position:absolute;right:0;bottom:0;width:80px;border:2px solid;border-radius:9px">${mini((k) => (k < 40 ? p : g))}</span></span></button>
+<button class="pick ink" id="vs"><span><strong>VS</strong>One grid. Most points wins.</span><span class="art" aria-hidden="true">${mini((k) => (k > 70 ? g : k % 2 ? p : b))}</span></button>
+</div>
+<form id="join"><label for="code">Friend’s code</label><div style="display:grid;grid-template-columns:1fr 112px;gap:8px;margin-top:4px">
+<input class="field" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KITE 42" value="${esc(invite)}"><button class="btn blue">Join</button></div></form>
+</section>`;
+  const name = () => { const n = $('#name').value.trim(); store.set('name', n); if (!n) { error = 'Add your name first, so your friend knows it’s you.'; draw(); $('#name').focus(); } return n; };
+  $('#race').onclick = () => { const n = name(); if (n) ask({ t: 'create', mode: 'race', name: n }); };
+  $('#vs').onclick = () => { const n = name(); if (n) ask({ t: 'create', mode: 'vs', name: n }); };
+  $('#join').onsubmit = (e) => { e.preventDefault(); const n = name(); if (n) ask({ t: 'join', code: $('#code').value, name: n }); };
+}
+function lobby() {
+  const host = S.me === 0, full = S.players.length === 2, vs = S.mode === 'vs';
+  app.innerHTML = `<section class="screen" style="flex:none;gap:10px;padding-bottom:22px">
+<button class="back" id="leave" aria-label="Leave match"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<h1 style="font-size:18px;font-weight:700">${vs ? 'VS' : 'Race'} code</h1><div class="code">${esc(pretty(S.code))}</div>
+<button class="btn white" id="share" ${full ? 'hidden' : ''}>Send invite link</button></section>
+<section class="screen" style="background:#fff">
+<div>${[0, 1].map((i) => { const p = S.players[i]; return `<div style="display:flex;align-items:center;gap:12px;height:54px;font-size:18px;font-weight:700"><span class="disc" aria-hidden="true" style="background:${p ? COLORS[i === S.me ? 0 : 1] : '#5D5C72'}">${p ? esc([...p.name][0].toUpperCase()) : '?'}</span><span style="flex:1">${p ? esc(p.name) + (i === S.me ? ' (you)' : '') : 'Waiting for your friend'}</span><span style="font-size:16px">${p ? (p.online ? 'Here' : 'Offline') : ''}</span></div>`; }).join('')}</div>
+<div class="col"><h2 style="font-size:16px">Difficulty${host ? '' : ', picked by ' + esc(S.players[0].name)}</h2><div class="levels">${LEVELS.map((l) => `<button data-l="${l}" aria-pressed="${l === S.level}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
+<div>${vs ? row('Fill a square', '+1') + row('Finish a row, column or box', '+3 each') : row('Same puzzle', 'a grid each') + row('First to finish', 'wins')}${row('Wrong digit', '5 second lock')}</div>
+<button class="btn blue" id="start" ${host && full ? '' : 'disabled'}>${!full ? 'Waiting for your friend' : host ? (vs ? 'Start VS' : 'Start race') : 'Waiting for ' + esc(S.players[0].name) + ' to start'}</button>
+</section>`;
+  $('#leave').onclick = leave;
+  $('#start').onclick = () => say({ t: 'start' });
+  document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => say({ t: 'level', level: b.dataset.l }); });
+  $('#share').onclick = async () => {
+    const url = location.origin + '/?code=' + S.code, text = `${vs ? 'Sudoku VS' : 'Sudoku race'}? My code is ${pretty(S.code)}`;
+    try { if (navigator.share) return await navigator.share({ title: 'Grid Thief', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + ' ' + url); $('#share').textContent = 'Link copied'; } catch { $('#share').textContent = 'Read them the code above'; }
+  };
+}
+function count() {
+  app.innerHTML = `<div class="count" role="timer"><span style="font-size:24px;font-weight:800">${S.mode === 'vs' ? 'VS' : 'Race'} against ${esc(rival().name)}</span><b id="n"></b></div>`;
+  tick();
+}
+function play() {
+  const vs = S.mode === 'vs';
+  app.innerHTML = `<section class="screen game">
+<div class="top"><button id="leave">End game</button>${vs ? '' : '<span class="clock" id="clock"></span>'}<span id="news" aria-live="polite"></span></div>
+${vs ? `<div class="scores"><div style="background:${COLORS[0]}"><span>You</span><b id="s0"></b></div><div style="background:${COLORS[1]}"><span>${esc(rival().name)}</span><b id="s1"></b></div></div>`
+    : `<div>${[0, 1].map((k) => `<div class="lane"><span>${k ? esc(rival().name) : 'You'}</span><span class="track"><i id="t${k}" style="background:${COLORS[k]}"></i></span><span id="s${k}"></span></div>`).join('')}</div>`}
+<div id="board">${Array(81).fill('<button></button>').join('')}</div>
+<div class="tabs" id="tabs" role="group" aria-label="Input mode"><button id="byN">Number first</button><button id="byS">Square first</button></div>
+<div class="lock" id="lock" role="status" hidden></div>
+<div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-d="${d}">${d}</button>`).join('')}<button id="notes">Notes</button></div>
+<dialog id="end" aria-labelledby="endh"><h2 id="endh">End this game?</h2><p>${esc(rival().name)} gets the win. You can still have a rematch.</p><button class="btn ink" id="keep">Keep playing</button><button class="btn line" id="quit">End game</button></dialog>
+</section>`;
+  $('#leave').onclick = () => $('#end').showModal();
+  $('#keep').onclick = () => $('#end').close();
+  $('#quit').onclick = () => { $('#end').close(); say({ t: 'end' }); };
+  [...$('#board').children].forEach((c, i) => { c.onclick = () => tap(i); });
+  $('#pad').onclick = (e) => { const d = +e.target.dataset.d; if (d) press(d); };
+  $('#notes').onclick = () => { ui.notesOn = !ui.notesOn; paint(); };
+  const mode = (n) => () => { ui.byNumber = n; ui.num = 0; store.set('input', n ? 'number' : 'square'); paint(); };
+  $('#byN').onclick = mode(true); $('#byS').onclick = mode(false);
+  paint();
+}
+function put(d, i) {
+  if (S.board[i] !== '0' || ui.wait[i]) return;
+  if (ui.notesOn) { const n = ui.notes[i] || (ui.notes[i] = new Set()); n.has(d) ? n.delete(d) : n.add(d); }
+  else if (Date.now() >= ui.lockEnd && ws.readyState === 1) { ui.wait[i] = d; say({ t: 'place', i, d }); }
+}
+function tap(i) {
+  ui.sel = i;
+  if (ui.byNumber) { if (S.board[i] !== '0') ui.num = +S.board[i]; else if (ui.num) put(ui.num, i); }
+  paint();
+}
+function press(d) { if (ui.byNumber) ui.num = ui.num === d ? 0 : d; else put(d, ui.sel); paint(); }
+function paint() {
+  const vs = S.mode === 'vs', B = S.board, shown = ui.byNumber ? ui.num : +B[ui.sel], locked = Date.now() < ui.lockEnd;
+  if (!locked) ui.bad = null;
+  [...$('#board').children].forEach((el, i) => {
+    const v = +B[i], own = vs && +S.own[i] ? (+S.own[i] - 1 === S.me ? 1 : 2) : 0, wait = !v && ui.wait[i], bad = !v && ui.bad && ui.bad.i === i;
+    const n = v ? [] : [...(ui.notes[i] || [])].filter((d) => ![...B].some((x, k) => +x === d && near(k, i)));
+    const prize = vs && !v ? LINES.filter((l) => l.includes(i) && l.every((k) => k === i || B[k] !== '0')).length * BONUS : 0;
+    const c = [];
+    if (own) c.push('o' + own); else if (v && S.puzzle[i] === '0') c.push('mine');
+    if (!ui.byNumber && near(i, ui.sel) && !own) c.push('near');
+    if (prize) c.push('prize');
+    if ((v && v === shown) || (!ui.byNumber && i === ui.sel)) c.push('hit');
+    if (wait) c.push('wait'); if (bad) c.push('bad');
+    if (wait || bad || n.length) { const k = c.indexOf('prize'); if (k >= 0 && !n.length) c.splice(k, 1); }
+    const html = v || wait || (bad && ui.bad.d) || (n.length ? `<span class="notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<span>${n.includes(d) ? d : ''}</span>`).join('')}</span>` : prize ? '+' + (prize + 1) : '');
+    const key = c.join(' ') + '|' + html;
+    if (el.dataset.k !== key) { el.dataset.k = key; el.className = c.join(' '); el.innerHTML = html; }
+    const label = `Row ${Math.floor(i / 9) + 1}, column ${i % 9 + 1}, ${v ? v + (own === 1 ? ', yours' : own === 2 ? ', your rival’s' : '') : n.length ? 'notes ' + n.join(' ') : 'empty'}${prize ? ', worth ' + (prize + 1) : ''}`;
+    if (el.ariaLabel !== label) el.ariaLabel = label;
+  });
+  document.querySelectorAll('[data-d]').forEach((k) => {
+    const d = +k.dataset.d, full = [...B].filter((x) => +x === d).length === 9;
+    k.className = full || locked ? 'off' : ''; k.setAttribute('aria-pressed', ui.byNumber && ui.num === d);
+  });
+  $('#notes').setAttribute('aria-pressed', ui.notesOn);
+  $('#byN').setAttribute('aria-pressed', ui.byNumber); $('#byS').setAttribute('aria-pressed', !ui.byNumber);
+  const me = S.players[S.me], r = rival(), N = S.news;
+  [me, r].forEach((p, k) => { $('#s' + k).textContent = vs ? p.score : p.percent + '%'; if (!vs) $('#t' + k).style.width = p.percent + '%'; });
+  $('#news').textContent = !r.online ? r.name + ' lost connection' : vs ? (N ? `${N.who === S.me ? 'You' : r.name} ${N.lines.length ? 'finished ' + N.lines.join(' and ') : 'filled a square'}, +${N.gain}` : 'Go!') : me.squares === r.squares ? 'Tied' : me.squares > r.squares ? '1st' : '2nd';
+  tick();
+}
+function done() {
+  const vs = S.mode === 'vs', me = S.players[S.me], r = rival(), won = S.winner === S.me, tie = S.winner < 0, t = clock(S.elapsed);
+  const title = S.forfeit ? (won ? r.name + (S.left ? ' left. You win' : ' ended the game. You win') : 'You ended the game') : tie ? `A tie, ${me.score} all` : won ? (vs ? `You won ${me.score} to ${r.score}` : `You won in ${t}`) : vs ? `${r.name} won ${r.score} to ${me.score}` : `${r.name} won in ${t}`;
+  const big = (p) => (vs ? p.score : p.percent + '%');
+  app.innerHTML = `<section class="screen done"><h1>${esc(title)}</h1>
+<div class="podium">${[me, r].map((p, k) => { const top = tie || won === !k; return `<div><span>${k ? esc(p.name) : 'You'}</span><div style="height:${top ? 34 : 25}svh;min-height:${top ? 170 : 130}px;background:${top ? '#FFC72E;color:#17162B' : '#17162B'}"><b ${vs ? '' : 'style="font-size:clamp(40px,13vw,62px)"'}>${big(p)}</b><span>${vs ? 'points' : 'solved'}</span></div></div>`; }).join('')}</div>
+<div>${vs ? row('Squares filled', me.squares + ' to ' + r.squares) + row('Lines and boxes finished', me.lines + ' to ' + r.lines) : ''}${row('Wins against ' + r.name, me.wins + ' to ' + r.wins)}</div>
+<div class="col">${S.left ? '' : `<button class="btn sun" id="again" ${me.again ? 'disabled' : ''}>${me.again ? 'Waiting for ' + esc(r.name) : r.again ? esc(r.name) + ' wants a rematch' : 'Rematch'}</button>`}<button class="btn" id="leave" style="background:none;color:#fff">Home</button></div></section>`;
+  if ($('#again')) $('#again').onclick = () => say({ t: 'again' });
+  $('#leave').onclick = leave;
+}
+function tick() {
+  if (!S) return;
+  if (view === 'count') { const n = $('#n'); if (n) n.textContent = Math.max(1, Math.ceil((S.startIn - (Date.now() - at)) / 1000 - 0.55)); }
+  if (view !== 'play') return;
+  if ($('#clock')) $('#clock').textContent = clock(S.elapsed + Date.now() - at);
+  const left = ui.lockEnd - Date.now();
+  $('#lock').hidden = left <= 0; $('#tabs').hidden = left > 0;
+  if (left > 0) $('#lock').textContent = 'Wrong digit. Back in ' + Math.ceil(left / 1000);
+  else if (ui.bad) paint();
+}
+async function keepAwake() {
+  try { if (view === 'play') wake = await navigator.wakeLock.request('screen'); else if (wake) { wake.release(); wake = null; } } catch {}
+}
+setInterval(tick, 200);
+setInterval(() => say({ t: 'ping' }), 25000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (ws.readyState > 1) connect(); keepAwake(); } });
+draw();
+connect();
+}
+</script>
+</body>
+</html>
