@@ -1,6 +1,10 @@
 # Grid Thief
 
-Sudoku for phones. **Solo**: beat your best time, on your own. Live two-player games: **Race**: a grid each, first to finish wins. **VS**: one shared grid, most points wins.
+Sudoku for phones.
+
+- **Solo:** Standard, 6x6, 6x4 and Symboku (symbols in place of digits), each with its own best times.
+- **Race:** Standard, Pyramid (9x9, 6x6, 6x4, 6x6, 9x9) and Marathon (3, 5, 7 or 9 puzzles).
+- **VS:** Grid Thief, Heist (finish a line to take your rival's squares in it), Blitz (three minutes) and Earthquake (hidden multipliers and hidden quakes).
 
 ## Put it online (free, about 15 minutes, works from a phone)
 
@@ -30,7 +34,7 @@ One player taps Race or VS and sends the invite link or reads out the code. The 
 
 ## Change the rules
 
-In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `ROBOT` is how many seconds the robot takes per square, `CLUES` sets how many digits each difficulty starts with, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
+In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `ROBOT` is how many seconds the robot takes per square, `BLITZ_MS` is how long Blitz lasts, `QUAKE` sets the Earthquake hazards and multipliers, `CLUES` sets how many digits each difficulty starts with (also in `index.html` for Solo), and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
 
 ## Run it on a computer
 

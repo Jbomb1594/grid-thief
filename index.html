@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-
 .screen{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:max(24px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
 .sheet{background:var(--paper);color:var(--ink)}
 .hero{position:relative;margin:calc(-1*max(24px,env(safe-area-inset-top))) -20px 0;height:clamp(150px,23svh,210px);overflow:hidden}
-.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
 .hero h1{position:absolute;left:20px;bottom:14px;font:800 40px/1 var(--head)}
 [data-look=classic] .hero{height:auto;margin:0;overflow:visible}[data-look=classic] .hero h1{position:static;font-size:30px}
 [data-look=street] .hero h1{font-size:58px;font-weight:400;transform:rotate(-4deg);color:#FFD21F;text-shadow:4px 4px 0 #1B1A1D;bottom:18px}
@@ -44,16 +44,24 @@ button:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-
 .field{height:54px;width:100%;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);padding:0 16px;font-size:18px;font-weight:700}
 .err{background:#fff;color:#8E0B2C;border-radius:12px;padding:10px 14px}
 .big{font:800 48px/1 var(--head)}[data-look=ink] .big,[data-look=street] .big{font-weight:400}.solo-level{justify-content:space-between}
-.finished{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(100%,38svh);margin:auto}.finished span{aspect-ratio:1;display:grid;place-items:center;border-radius:min(var(--r),5px);font:800 min(2.1svh,18px)/1 var(--num)}
+.finished{display:grid;grid-template-columns:repeat(var(--w),1fr);gap:3px;width:min(100%,38svh);margin:auto}.finished span{aspect-ratio:1;display:grid;place-items:center;border-radius:min(var(--r),5px);font:800 min(2.1svh,18px)/1 var(--num)}
 .facts{display:flex;justify-content:space-between;font-weight:700}.game.paused #board button{color:transparent!important;background:var(--mist)!important;box-shadow:none!important}.game.paused .notes{visibility:hidden}
 .pick{border-radius:min(var(--r) + 4px,22px);padding:12px 18px;min-height:112px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left}
 .pick strong{display:block;font:800 32px/1.1 var(--head)}
 [data-look=ink] .pick strong,[data-look=street] .pick strong{font-weight:400}[data-look=street] .pick strong{font-size:42px;line-height:1}
 [data-look=ink] .pick{border-radius:0}
 .art{flex:none;position:relative;width:88px;height:88px}
-.mini{display:grid;grid-template-columns:repeat(9,1fr);background:var(--paper);border-radius:min(var(--r),7px);padding:3px;gap:1px}
+.mini{display:grid;background:var(--paper);border-radius:min(var(--r),7px);padding:3px;gap:1px}
 .mini i{border-radius:min(var(--r),2px);aspect-ratio:1}
-.art>span[style]{border-color:var(--ink)!important;background:var(--ink)}
+.art{display:grid;align-content:center}.art>.mini{width:100%}
+.layer{position:absolute;width:66%;border:2px solid var(--ink);border-radius:min(var(--r),9px);background:var(--ink)}
+.syms{color:var(--me);gap:4px;padding:6px}.syms i{display:grid;place-items:center}.syms i:nth-child(3n+2){color:var(--ri)}.syms i:nth-child(3n){color:var(--ink)}.syms svg{width:100%;height:100%}.syms[style*="6"],.syms[style*="9"]{gap:2px;padding:4px}
+.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:10px}.keys svg{width:100%}
+.steps{display:grid;grid-template-columns:9fr 6fr 6fr 6fr 9fr;gap:10px;align-items:end;text-align:center;font-size:14px;font-weight:700}.steps .mini{padding:0;margin-bottom:4px}
+.soon{margin-top:14px;font-weight:700}.solo-level:disabled{opacity:1}
+.hero .back{position:absolute;left:16px;top:14px;margin:0;background:var(--paper);color:var(--ink);border-radius:min(var(--r),22px);z-index:1}
+[data-look=ink] .hero.sub h1{background:#fff;border:3px solid #000;padding:8px 10px 9px;font-size:36px}[data-look=ink] .syms{color:#000!important}[data-look=ink] .syms i{color:#000!important}
+[data-look=classic] .hero.sub{display:grid;gap:8px}[data-look=classic] .hero .back{position:static;margin-left:-12px;background:none;color:inherit}[data-look=classic] .hero.sub h1{font-size:48px}[data-look=ink] .hero .back{border:3px solid #000}
 .looks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
 .looks button{background:none;padding:0;font-size:14px;font-weight:700}
 .looks i{display:grid;grid-template-columns:1fr 1fr 1fr;height:44px;border-radius:min(var(--r),10px);overflow:hidden;border:2px solid currentColor;margin-bottom:3px}
@@ -93,24 +101,28 @@ dialog.help{max-height:90svh;overflow:auto}dialog.help[open]{gap:2px}
 .scores div:last-child{flex-direction:row-reverse}.scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scores b{font:800 38px/1 var(--head);font-variant-numeric:tabular-nums}[data-look=ink] .scores b,[data-look=street] .scores b{font-weight:400}[data-look=street] .scores b{font-size:46px}
 [data-look=street] .scores div:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);padding-right:26px}[data-look=street] .scores div:last-child{clip-path:polygon(14px 0,100% 0,100% 100%,0 100%);padding-left:26px}[data-look=street] .scores{gap:0}
-#board{width:var(--b);height:var(--b);display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));border:2px solid var(--ink);border-radius:min(var(--r),8px);overflow:hidden}
+#board{width:var(--b);height:calc(var(--b)*var(--h)/var(--w));display:grid;grid-template:repeat(var(--h),minmax(0,1fr))/repeat(var(--w),minmax(0,1fr));border:2px solid var(--ink);border-radius:min(var(--r),8px);overflow:hidden}
 [data-look=dojo] #board{border-width:4px;border-color:var(--btn)}[data-look=clock] #board{box-shadow:0 0 0 3px var(--sun)}
-#board button{padding:0;border-radius:0;background:var(--paper);color:var(--given);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);font-family:var(--num);font-size:calc(var(--b)*.066);line-height:1;font-weight:800;display:grid;place-items:center;overflow:hidden}
+#board button{padding:0;border-radius:0;background:var(--paper);color:var(--given);border-top:0;border-left:0;font-family:var(--num);font-size:calc(var(--b)/var(--w)*.594);line-height:1;font-weight:800;display:grid;place-items:center;overflow:hidden}
 [data-look=clock] #board button{padding-top:.12em}[data-look=dojo] #board button{padding-bottom:.06em}
-#board button:nth-child(3n){border-right:2px solid var(--ink)}#board button:nth-child(9n){border-right:0}
-#board button:nth-child(n+19):nth-child(-n+27),#board button:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}#board button:nth-child(n+73){border-bottom:0}
+#board svg{width:62%;height:62%}#board .notes svg{width:86%;height:86%}.pad svg{width:28px;height:28px;display:block;margin:auto;pointer-events:none}.finished svg{width:74%}
 #board button:focus-visible{outline-offset:-3px}
-#board .near{background:var(--mist)}#board .prize{background:var(--prize);color:var(--ink);font-size:calc(var(--b)*.042)}
+#board .near{background:var(--mist)}#board .prize{background:var(--prize);color:var(--ink);font-size:calc(var(--b)/var(--w)*.378)}
 #board .o1{background:var(--mebg);color:var(--metx)}#board .o2{background:var(--ribg);color:var(--ritx)}#board .mine{color:var(--me);font-weight:700}
 #board .hit{background:var(--sun);color:var(--onsun)}#board .hit.o1{color:var(--metx)}#board .hit.o2{color:var(--ritx)}
+#board .crack{background-image:linear-gradient(118deg,#0000 47%,currentColor 47.500%,currentColor 51%,#0000 51.500%),linear-gradient(62deg,#0000 60%,currentColor 60.500%,currentColor 63%,#0000 63.500%);background-size:100% 26%,46% 34%;background-repeat:no-repeat;background-position:0 100%,100% 0}
+#board.shake{animation:quake .32s linear infinite}@keyframes quake{0%,100%{transform:none}12%{transform:translate(-6px,3px) rotate(-.9deg)}27%{transform:translate(5px,-4px) rotate(.8deg)}42%{transform:translate(-4px,-3px) rotate(.6deg)}58%{transform:translate(6px,4px) rotate(-.7deg)}74%{transform:translate(-5px,2px) rotate(.9deg)}88%{transform:translate(4px,-3px) rotate(-.5deg)}}
+.lock.quake{background:var(--ink);color:var(--paper)}[data-look=ink] .lock.quake{background:#000;color:#fff}.game{overflow:hidden}
+.pop{position:fixed;transform:translate(-50%,-50%);width:auto!important;min-width:76px;padding:12px 14px;border-radius:min(var(--r),18px);border:3px solid var(--ink);font:800 40px/1 var(--head);text-align:center;pointer-events:none;z-index:5}
 #board .wait{color:var(--mut)}#board .bad{background:var(--paper);color:#B00F38;text-decoration:line-through}
 [data-look=ink] #board .mine{font-weight:500}[data-look=ink] #board .bad{color:#000}[data-look=ink] #board .prize{box-shadow:inset 0 0 0 2px #000}
 [data-look=ink] #board .hit{background:#fff;color:#000;box-shadow:inset 0 0 0 4px #000}[data-look=ink] #board .hit.o1{background:#000;color:#fff;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 5px #fff}[data-look=ink] #board .hit.o2{background:#D9D9D9}
-.notes{width:100%;height:100%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;font-size:calc(var(--b)*.029);font-weight:700;color:var(--mut);padding:1px}
+.notes{width:100%;height:100%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;font-size:calc(var(--b)/var(--w)*.261);font-weight:700;color:var(--mut);padding:1px}
 .tabs{height:46px;padding:3px;border-radius:min(var(--r),23px);background:var(--btn);display:grid;grid-template-columns:1fr 1fr;gap:3px}
 .tabs button{border-radius:min(var(--r),20px);background:none;color:var(--onbtn);font-weight:700;padding:0}.tabs [aria-pressed=true]{background:var(--paper);color:var(--ink)}
 .lock{height:46px;border-radius:min(var(--r),23px);background:#FFDCE3;color:#8E0B2C;display:grid;place-items:center;font-weight:700}[data-look=ink] .lock{background:#fff;color:#000;border:3px solid #000}
-.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.pad.six{grid-template-columns:repeat(4,1fr)}.pad.six #notes{grid-column:span 2}
+.game.staged{--b:min(100vw - 24px,100svh - 362px,456px)}.clock.last{color:#fff;background:#B00F38;border-radius:min(var(--r),10px);padding:2px 10px}[data-look=ink] .clock.last{background:#000}.blitz #news{flex:1;font-size:15px;line-height:1.2}.blitz #leave{white-space:nowrap}
 dialog{width:min(100vw - 40px,360px);border:0;border-radius:min(var(--r) + 4px,24px);padding:24px;background:var(--paper);color:var(--ink)}dialog[open]{display:grid;gap:12px}dialog h2{font:800 26px/1.1 var(--head)}dialog p{margin-bottom:6px;font-size:17px}dialog::backdrop{background:#000a}
 .pad button{height:clamp(46px,7.2svh,62px);border-radius:min(var(--r),31px);background:var(--btn);color:var(--onbtn);font-family:var(--num);font-size:26px;font-weight:700;padding:0}
 [data-look=clock] .pad button{padding-top:.14em}
@@ -128,7 +140,7 @@ dialog{width:min(100vw - 40px,360px);border:0;border-radius:min(var(--r) + 4px,2
 .top1{background:var(--sun);color:var(--onsun)}.top2{background:var(--lose);color:var(--onlose)}[data-look=ink] .top1{background:#fff;color:#000}
 .podium b{font:800 clamp(52px,19vw,88px)/1 var(--head)}[data-look=ink] .podium b,[data-look=street] .podium b{font-weight:400}[data-look=ink] .podium b{font-size:clamp(42px,14vw,66px)}
 .net{position:fixed;left:12px;right:12px;bottom:12px;max-width:456px;margin:auto;background:#17162B;color:#fff;border-radius:12px;padding:12px 16px;text-align:center;font-weight:700}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#board.shake{animation:none;opacity:.45}*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -139,8 +151,17 @@ dialog{width:min(100vw - 40px,360px);border:0;border-radius:min(var(--r) + 4px,2
 const $ = (s) => document.querySelector(s), app = $('#app');
 const store = { get: (k) => { try { return localStorage.getItem('nf-' + k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem('nf-' + k, v) : localStorage.removeItem('nf-' + k); } catch {} } };
 const BONUS = 3, LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
+// Grid shapes. 6x4 is six across and four down: rows and boxes hold 1 to 6, columns just can't repeat.
+const SHAPE = { '9x9': [9, 9, 3, 3], '6x6': [6, 6, 3, 2], '6x4': [6, 4, 3, 2] };   // across, down, box across, box down
+const GEO = {};
+for (const [size, [w, h, bw, bh]] of Object.entries(SHAPE)) {
+  const all = [...Array(w * h).keys()], row = (i) => Math.floor(i / w), col = (i) => i % w, box = (i) => Math.floor(row(i) / bh) * (w / bw) + Math.floor(col(i) / bw);
+  GEO[size] = { size, w, h, bw, bh, n: w, all, peers: all.map((i) => all.filter((k) => k !== i && (row(k) === row(i) || col(k) === col(i) || box(k) === box(i)))) };
+}
+const geo = () => GEO[(S && S.size) || '9x9'];
+const sizeOf = (id) => (id.endsWith('6x6') ? '6x6' : id.endsWith('6x4') ? '6x4' : '9x9');
 const boxOf = (i) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
-const near = (a, b) => Math.floor(a / 9) === Math.floor(b / 9) || a % 9 === b % 9 || boxOf(a) === boxOf(b);
+const near = (a, b) => a === b || geo().peers[a].includes(b);
 const LINES = [];
 for (let n = 0; n < 9; n++) for (const f of [(i) => Math.floor(i / 9), (i) => i % 9, boxOf]) LINES.push([...Array(81).keys()].filter((i) => f(i) === n));
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -152,7 +173,7 @@ const SETTINGS = {
   prune: ['Auto-remove notes', 'When a digit goes in, clear it from the notes in that row, column and box.'],
   same: ['Highlight matching digits', 'Light up every copy of the digit you picked.'],
   lines: ['Shade row, column and box', 'In Square first, shade everything lined up with your square.'],
-  sound: ['Bonus sounds', 'Play a sound when a bonus square opens or gets taken.'],
+  sound: ['Game sounds', 'Play sounds for bonuses, multipliers and earthquakes.'],
   buzz: ['Vibrate on a mistake', 'Works on phones that support it.'],
   timer: ['Show the clock', 'Your time still counts when it’s hidden.']
 };
@@ -206,9 +227,13 @@ function connect() {
   sock.onmessage = (e) => { if (sock === ws) hear(JSON.parse(e.data)); };
   sock.onclose = () => { if (sock !== ws) return; if ((S && !isSolo()) || wanted) net('Connecting…'); retry = setTimeout(connect, 1500); };
 }
+function nextPuzzle() {
+  if (on('sound')) chime('mine');
+  $('#board').animate([{ opacity: 0, transform: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
+}
 function hear(m) {
   if (m.t === 'seat') return store.set('seat', m.code + '.' + m.token);
-  if (m.t === 'gone') { store.set('seat', ''); if (isSolo()) return; error = m.why; S = null; if (wanted) { const w = wanted; wanted = null; return say(w); } return draw(); }
+  if (m.t === 'gone') { store.set('seat', ''); if (isSolo() && (S.phase !== 'kinds' || !m.why)) return; error = m.why; S = null; if (wanted) { const w = wanted; wanted = null; return say(w); } return draw(); }
   if (m.t === 'wrong') {
     delete ui.wait[m.i];
     ui.bad = { i: m.i, d: m.d }; ui.lockEnd = Date.now() + m.lock;
@@ -216,88 +241,125 @@ function hear(m) {
     return draw();
   }
   if (m.t !== 'state') return;
-  const was = S && S.game === m.game ? S.board : null;
+  const same = S && S.game === m.game, moved = same && S.stage !== m.stage && m.phase === 'play', was = same && !moved ? S.board : null;
   S = m; at = Date.now(); error = '';
-  if (ui.game !== m.game) Object.assign(ui, { game: m.game, num: 0, sel: 40, notesOn: false, notes: {}, wait: {}, worth: {}, bad: null, lockEnd: 0 });
-  if (was && m.board) for (let i = 0; i < 81; i++) if (was[i] === '0' && m.board[i] !== '0') pruneNotes(i, m.board[i]);
+  if (ui.game !== m.game || moved) Object.assign(ui, { game: m.game, num: 0, sel: Math.floor((m.board || '').length / 2), notesOn: false, notes: {}, wait: {}, worth: {}, bad: null, lockEnd: 0 });
+  if (was && m.board) for (let i = 0; i < was.length; i++) if (was[i] === '0' && m.board[i] !== '0') pruneNotes(i, m.board[i]);
   if (m.lock) ui.lockEnd = at + m.lock;
+  ui.quakeEnd = m.quake ? at + m.quake : 0;
   if (m.board) for (const i in ui.wait) if (m.board[i] !== '0' || m.lock) delete ui.wait[i];
   if (m.left) store.set('seat', '');
+  if (moved) view = '';                        // a new puzzle needs a new board
   draw();
-  if (was && m.board && m.mode === 'vs' && view === 'play') bonusSignals(was, m.board);
+  if (moved) nextPuzzle();
+  if (was && m.board && m.mode === 'vs' && view === 'play') (m.variant === 'quake' ? quakeSignals : bonusSignals)(was, m.board);
 }
 function ask(m) { error = ''; if (ws && ws.readyState === 1) say(m); else { wanted = m; net('Connecting…'); } }
-function leave() { say({ t: 'leave' }); store.set('seat', ''); S = null; if (invite) history.replaceState(null, '', '/'); draw(); }
+function leave(home) {                      // back to the page you came from, or all the way home
+  const from = S && S.me === 0 && !home ? S.mode : '';
+  say({ t: 'leave' }); store.set('seat', '');
+  if (invite) history.replaceState(null, '', '/');
+  if (from) go('kinds', { group: from }); else { S = null; draw(); }
+}
+// The phone's own back button does the same as the arrow on the page.
+let guarded = false;
+const guard = () => { if (view === 'home' || guarded) return; try { history.pushState({ grid: 1 }, ''); guarded = true; } catch {} };
+function goBack() {
+  const open = $('dialog[open]');
+  if (open) { if (open.id === 'rest') pause(false); else open.close(); }
+  else if (view === 'done') { if (isSolo()) go('solo', { variant: S.variant }); else leave(); }
+  else if (view !== 'home' && view !== 'count' && $('#leave')) $('#leave').click();
+}
+addEventListener('popstate', () => { guarded = false; goBack(); guard(); });
 
 // ---------- solo: runs entirely on this device and saves itself ----------
-const CLUES = { Easy: 42, Medium: 34, Hard: 29, Expert: 25 };
+const CLUES = {                                       // digits given at the start
+  '9x9': { Easy: 42, Medium: 34, Hard: 29, Expert: 25 },
+  '6x6': { Easy: 20, Medium: 16, Hard: 13, Expert: 10 },
+  '6x4': { Easy: 14, Medium: 12, Hard: 10, Expert: 8 }
+};
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function solve(b, limit, keep) {          // counts solutions up to limit; keep leaves the first one in b
-  let best = -1, opts = null;
-  for (let i = 0; i < 81; i++) {
+function solve(b, limit, keep, G = GEO['9x9']) {
+  let best = -1, options = null;
+  for (const i of G.all) {
     if (b[i]) continue;
     let used = 0;
-    for (const k of PEERS[i]) used |= 1 << b[k];
+    for (const k of G.peers[i]) used |= 1 << b[k];
     const c = [];
-    for (let d = 1; d < 10; d++) if (!(used & (1 << d))) c.push(d);
+    for (let d = 1; d <= G.n; d++) if (!(used & (1 << d))) c.push(d);
     if (!c.length) return 0;
-    if (!opts || c.length < opts.length) { best = i; opts = c; if (c.length === 1) break; }
+    if (!options || c.length < options.length) { best = i; options = c; if (c.length === 1) break; }
   }
   if (best < 0) return 1;
-  let n = 0;
-  for (const d of keep ? mix(opts) : opts) {
-    b[best] = d; n += solve(b, limit - n, keep);
-    if (keep && n) return n;
+  let found = 0;
+  for (const d of keep ? mix(options) : options) {
+    b[best] = d;
+    found += solve(b, limit - found, keep, G);
+    if (keep && found) return found;
     b[best] = 0;
-    if (n >= limit) break;
+    if (found >= limit) break;
   }
-  return n;
+  return found;
 }
-const PEERS = [...Array(81).keys()].map((i) => [...Array(81).keys()].filter((k) => k !== i && near(i, k)));
-function makePuzzle(level) {
+
+function makePuzzle(level, size = '9x9') {
+  const G = GEO[size], goal = CLUES[size][level], stop = Date.now() + 400;
   let best = null;
-  for (let t = 0; t < 12 && (!best || best.clues > CLUES[level]); t++) {
-    const solution = Array(81).fill(0); solve(solution, 1, true);
-    const puzzle = solution.slice(); let clues = 81;
-    for (const i of mix([...Array(81).keys()])) {
-      if (clues <= CLUES[level]) break;
+  for (let tries = 0; tries < 12 && (!best || (best.clues > goal && Date.now() < stop)); tries++) {
+    const solution = Array(G.all.length).fill(0);
+    solve(solution, 1, true, G);
+    const puzzle = solution.slice();
+    let clues = puzzle.length;
+    for (const i of mix(G.all.slice())) {
+      if (clues <= goal) break;
       puzzle[i] = 0;
-      if (solve(puzzle.slice(), 2) === 1) clues--; else puzzle[i] = solution[i];
+      if (solve(puzzle.slice(), 2, false, G) === 1) clues--; else puzzle[i] = solution[i];
     }
-    if (!best || clues < best.clues) best = { puzzle: puzzle.join(''), solution: solution.join(''), clues };
+    if (!best || clues < best.clues) best = { size, puzzle: puzzle.join(''), solution: solution.join(''), clues };
   }
   return best;
 }
+
 const isSolo = () => !!S && S.mode === 'solo';
-const saved = () => { try { const g = JSON.parse(store.get('solo')); return g && g.board.length === 81 && g.solution.length === 81 && CLUES[g.level] ? g : null; } catch { return null; } };
+const slot = (id) => (!id || id === 'standard' ? 'solo' : 'solo-' + id);      // every variant keeps its own saved puzzle and best times
+const saved = (id = 'standard') => { try { const g = JSON.parse(store.get(slot(id))), n = GEO[sizeOf(id)].all.length; return g && g.board.length === n && g.solution.length === n && LEVELS.includes(g.level) ? g : null; } catch { return null; } };
 const elapsed = () => S.elapsed + (S.paused ? 0 : Date.now() - at);
-const bestTime = (l) => +store.get('best-' + l) || 0;
+const bestKey = (l, id = 'standard') => 'best-' + (id === 'standard' ? '' : id + '-') + l;
+const bestTime = (l, id) => +store.get(bestKey(l, id)) || 0;
+const sym = (v) => (v && S && S.variant && S.variant.startsWith('symboku') ? shape(v) : v);     // Symboku draws shapes
+const NAMES = ['', 'circle', 'triangle', 'square', 'star', 'heart', 'moon', 'bolt', 'cross', 'drop'];
+const spoken = (v) => (S.variant && S.variant.startsWith('symboku') ? NAMES[v] : v);
 const percent = (g) => { const all = [...g.puzzle].filter((d) => d === '0').length; return Math.floor((all - [...g.board].filter((d) => d === '0').length) / all * 100); };
 function saveSolo() {
   if (!isSolo() || S.phase !== 'play') return;
   const notes = {}; for (const i in ui.notes) if (ui.notes[i].size) notes[i] = [...ui.notes[i]];
-  store.set('solo', JSON.stringify({ level: S.level, puzzle: S.puzzle, solution: S.solution, board: S.board, mistakes: S.mistakes, elapsed: elapsed(), notes }));
+  store.set(slot(S.variant), JSON.stringify({ level: S.level, puzzle: S.puzzle, solution: S.solution, board: S.board, mistakes: S.mistakes, elapsed: elapsed(), notes }));
 }
 function playSolo(g) {
   error = ''; at = Date.now();
-  S = { mode: 'solo', phase: 'play', me: 0, players: [{}], elapsed: 0, mistakes: 0, paused: false, ...g };
+  S = { mode: 'solo', phase: 'play', me: 0, players: [{}], elapsed: 0, mistakes: 0, paused: false, variant: 'standard', ...g };
+  S.size = sizeOf(S.variant);
   if (!S.board) S.board = S.puzzle;
-  Object.assign(ui, { game: -1, num: 0, sel: 40, notesOn: false, notes: {}, wait: {}, worth: {}, bad: null, lockEnd: 0 });
+  Object.assign(ui, { game: -1, num: 0, sel: Math.floor(S.board.length / 2), notesOn: false, notes: {}, wait: {}, worth: {}, bad: null, lockEnd: 0 });
   for (const i in g.notes || {}) ui.notes[i] = new Set(g.notes[i]);
   saveSolo(); view = ''; draw();
 }
-const newSolo = (level) => { store.set('level', level); playSolo({ level, ...makePuzzle(level) }); };
+const newSolo = (level, variant = 'standard') => { const { puzzle, solution } = makePuzzle(level, sizeOf(variant)); playSolo({ level, variant, puzzle, solution }); };
 function pruneNotes(i, d) {               // a digit just went in at i
   delete ui.notes[i];
-  if (!isSolo() || on('prune')) for (const k of PEERS[i]) if (ui.notes[k]) ui.notes[k].delete(+d);
+  if (!isSolo() || on('prune')) for (const k of geo().peers[i]) if (ui.notes[k]) ui.notes[k].delete(+d);
 }
 const pips = (n) => `<span class="pips" role="img" aria-label="${n} of ${MAX} mistakes">${[0, 1, 2].map((k) => `<i${k < n ? ' class="x"' : ''}></i>`).join('')}</span>`;
+const themeRow = () => `<div class="looks">${Object.entries(LOOKS).map(([k, v]) => `<button data-look-pick="${k}" aria-pressed="${k === look}"><i aria-hidden="true">${v.dots.map((c) => `<span style="background:${c}"></span>`).join('')}</i>${v.name}</button>`).join('')}</div>`;
+const wireThemes = (redraw) => document.querySelectorAll('[data-look-pick]').forEach((b) => { b.onclick = () => { const k = b.dataset.lookPick, y = scrollY; wear(k); redraw(); scrollTo(0, y); $(`[data-look-pick="${k}"]`).focus({ preventScroll: true }); }; });
 function settings() {
   app.innerHTML = `<section class="screen" style="justify-content:flex-start">
 <button class="back" id="leave" aria-label="Back to home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <h1 class="big">Settings</h1>
+<section aria-labelledby="g-theme"><h2 class="group" id="g-theme">Theme</h2>${themeRow()}</section>
 ${Object.entries(GROUPS).map(([mode, [title, keys]]) => `<section aria-labelledby="g-${mode}"><h2 class="group" id="g-${mode}">${title}</h2><div class="sheet opts">${keys.map((k) => `<button role="switch" aria-checked="${on(k, mode)}" data-set="${k}" data-mode="${mode}"><span><b>${SETTINGS[k][0]}</b>${SETTINGS[k][1]}</span><i aria-hidden="true"></i></button>`).join('')}</div></section>`).join('\n')}
 <p>These switches only change your own phone, never your opponent’s. Race and VS always remove notes for you, and VS always shows bonus squares.</p></section>`;
+  wireThemes(settings);
   $('#leave').onclick = () => { S = null; draw(); };
   document.querySelectorAll('[data-set]').forEach((b) => { const { set, mode } = b.dataset; b.onclick = () => { store.set('set-' + mode + '-' + set, on(set, mode) ? '0' : ''); b.setAttribute('aria-checked', on(set, mode)); }; });
 }
@@ -332,12 +394,48 @@ function showWorth(i, prize) {
   return Date.now() < seen.until;
 }
 const isBonus = (b, i) => b[i] === '0' && LINES.some((l) => l.includes(i) && l.every((k) => k === i || b[k] !== '0'));
+function rumble() {                            // a low, fading three-second shake
+  if (!audio) return;
+  const t = audio.currentTime + .02, buf = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0, last = 0; i < d.length; i++) { last = (last + .04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last * 6; }
+  const src = audio.createBufferSource(), low = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; low.type = 'lowpass'; low.frequency.value = 180;
+  g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.9, t + .15); g.gain.linearRampToValueAtTime(.5, t + 2.2); g.gain.linearRampToValueAtTime(.001, t + 3);
+  src.connect(low).connect(g).connect(audio.destination); src.start(t); src.stop(t + 3);
+}
+function popAt(i, text, mine) {                // a big number over a square for about a second
+  const at = $('#board').children[i].getBoundingClientRect(), pop = document.createElement('div'), mid = 'translate(-50%,-50%)';
+  pop.className = 'pop ' + (mine ? 'p0' : 'p1'); pop.textContent = text; pop.setAttribute('aria-hidden', 'true');
+  pop.style.left = Math.min(innerWidth - 66, Math.max(66, at.left + at.width / 2)) + 'px'; pop.style.top = at.top + at.height / 2 + 'px';
+  $('.game').append(pop);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  pop.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [{ transform: mid + ' scale(.3)', opacity: 0 }, { transform: mid + ' scale(1.25)', opacity: 1, offset: .18 }, { transform: mid + ' scale(1)', opacity: 1, offset: .75 }, { transform: mid + ' scale(1)', opacity: 0 }], { duration: 1100, fill: 'forwards' }).onfinish = () => pop.remove();
+}
+const quaking = () => !!S && Date.now() < (ui.quakeEnd || 0);
+function quakeSignals(was, now) {
+  const i = [...Array(81).keys()].find((k) => was[k] === '0' && now[k] !== '0');
+  if (i === undefined) return;
+  const mine = +S.own[i] - 1 === S.me, m = +S.multi[i], hit = S.news && S.news.hit;
+  if (hit && mine) { if (on('sound')) rumble(); if (on('buzz') && navigator.vibrate) navigator.vibrate([250, 80, 250, 80, 400, 80, 500, 80, 700]); }
+  if (m > 1 || hit) {
+    if (on('sound') && !hit) chime(mine ? 'mine' : 'theirs');
+    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), cell = $('#board').children[i];
+    popAt(i, hit ? '−' + -S.news.gain : m + 'x', mine);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tile = $('#s' + (mine ? 0 : 1)).parentElement;
+    if (!calm) tile.animate([{ transform: 'none' }, { transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    cell.animate([{ background: css(mine ? '--me' : '--ri'), color: css(mine ? '--onme' : '--onri') }, { background: css(mine ? '--me' : '--ri'), color: css(mine ? '--onme' : '--onri'), offset: .6 }, {}], { duration: 900 });
+  }
+  if (m > 1 || hit) { const n = $('#news'); n.classList.add('bonus'); clearTimeout(ui.newsTimer); ui.newsTimer = setTimeout(() => n.classList.remove('bonus'), 2600); }
+}
+const newsText = (N, r) => { const who = N.who === S.me ? 'You' : r.name, did = N.stole ? `stole ${N.stole} ${N.stole > 1 ? 'squares' : 'square'}` : N.hit ? 'hit an earthquake' : S.variant === 'quake' && N.gain > 1 ? `found a ${N.gain}x square` : N.lines.length ? 'finished ' + N.lines.join(' and ') : 'filled a square'; return `${who} ${did}, ${N.gain < 0 ? '−' + -N.gain : '+' + N.gain}`; };
 function bonusSignals(was, now) {
   const cells = $('#board') ? [...$('#board').children] : [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const taken = [...Array(81).keys()].filter((i) => was[i] === '0' && now[i] !== '0' && isBonus(was, i));
   const opened = [...Array(81).keys()].filter((i) => isBonus(now, i) && !isBonus(was, i));
   if (taken.length) {
+    if (S.news && S.news.stole) popAt(taken[0], '+' + S.news.gain, S.news.who === S.me);
     const i = taken[0], mine = +S.own[i] - 1 === S.me, tone = css(mine ? '--me' : '--ri'), text = css(mine ? '--onme' : '--onri');
     if (on('sound')) chime(mine ? 'mine' : 'theirs');
     for (const l of LINES) if (l.includes(i) && l.every((k) => now[k] !== '0')) l.forEach((k, n) => cells[k] && cells[k].animate([{ background: tone, color: text }, { background: tone, color: text, offset: .6 }, {}], { duration: 800, delay: calm ? 0 : n * 45 }));
@@ -360,10 +458,13 @@ function how() {
 <button class="back" id="leave" aria-label="Back to home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <h1 class="big">How to play</h1>
 ${part('The basics', '<p>Fill the grid so every row, column and 3 by 3 box has the digits 1 to 9 once each.</p><p><b>Number first:</b> pick a digit, then tap every square it goes in.</p><p><b>Square first:</b> tap a square, then pick its digit.</p><p><b>Three mistakes</b> and you lose, in every mode.</p>')}
-${part('Solo', '<p>Beat your best time. You can pause, and your puzzle saves itself if you leave.</p>')}
-${part('Race', '<p>You both solve the same puzzle on your own grids. First to finish wins. A wrong digit locks your keypad for 5 seconds.</p>')}
+${part('Solo', '<p>Beat your best time. You can pause, and your puzzle saves itself if you leave.</p><p><b>6x6:</b> digits 1 to 6. Boxes are three across and two down.</p><p><b>6x4:</b> six across, four down. Rows and boxes hold 1 to 6. Columns have four squares, so they just can’t repeat a digit.</p><p><b>Symboku:</b> the same rules with nine symbols in place of digits, or six on the small grids.</p>')}
+${part('Race', '<p>You both solve the same puzzle on your own grids. First to finish wins. A wrong digit locks your keypad for 5 seconds.</p><p><b>Pyramid:</b> five puzzles in order, 9x9, 6x6, 6x4, 6x6, then 9x9. First through all five wins.</p><p><b>Marathon:</b> three, five, seven or nine 9x9 puzzles in a row.</p><p>In both, your mistakes reset with each new puzzle.</p>')}
 ${part('VS', '<p>You share one grid, with no turns. Each square you fill is yours, and the most points wins. A wrong digit locks your keypad for 5 seconds.</p>')}
-${part('Bonus squares in VS', bonusHelp())}</section>`;
+${part('Bonus squares in Grid Thief', bonusHelp())}
+${part('Heist in VS', '<p>You share one grid. Your score is how many squares you <b>own right now</b>.</p><p>Finish a row, column or box and you <b>steal every square</b> your opponent owns in it. The starting digits belong to nobody.</p><p>A square can be stolen until its row, column and box are all finished. The square that finishes a line flashes and shows how many points it’s worth to you. Most squares when the grid is full wins.</p>')}
+${part('Blitz in VS', '<p>The same as Grid Thief, bonus squares and all, but you only get <b>three minutes</b>. Most points when time runs out wins.</p>')}
+${part('Earthquake in VS', '<p>You share one grid, but there’s no stealing and no line bonus. Each square is worth <b>+1</b>.</p><p>Some squares hide a <b>multiplier</b>: 2x, 3x or 5x. You find out when you fill one.</p><p>Others hide an <b>earthquake</b>. Fill one and you <b>lose 5 points</b>. Your grid shakes for 3 seconds, and you can’t pick anything until it stops. Your opponent keeps playing, and your score can drop below zero.</p>')}</section>`;
   $('#leave').onclick = () => { S = null; draw(); };
 }
 
@@ -371,13 +472,13 @@ function putSolo(d, i) {
   if (S.solution[i] !== String(d)) {
     S.mistakes++; ui.bad = { i, d }; ui.lockEnd = Date.now() + 1000;
     if (on('buzz') && navigator.vibrate) navigator.vibrate(120);
-    if (S.mistakes >= MAX) { S.elapsed = elapsed(); S.paused = true; S.phase = 'done'; S.lost = true; ui.lockEnd = 0; store.set('solo', ''); return draw(); }
+    if (S.mistakes >= MAX) { S.elapsed = elapsed(); S.paused = true; S.phase = 'done'; S.lost = true; ui.lockEnd = 0; store.set(slot(S.variant), ''); return draw(); }
   } else {
     S.board = S.board.slice(0, i) + d + S.board.slice(i + 1); pruneNotes(i, d);
     if (S.board === S.solution) {
-      S.elapsed = elapsed(); S.paused = true; S.phase = 'done'; store.set('solo', '');
-      const b = bestTime(S.level); S.record = !b || S.elapsed < b; S.before = b;
-      if (S.record) store.set('best-' + S.level, String(Math.round(S.elapsed)));
+      S.elapsed = elapsed(); S.paused = true; S.phase = 'done'; store.set(slot(S.variant), '');
+      const b = bestTime(S.level, S.variant); S.record = !b || S.elapsed < b; S.before = b;
+      if (S.record) store.set(bestKey(S.level, S.variant), String(Math.round(S.elapsed)));
       return draw();
     }
   }
@@ -389,35 +490,95 @@ function pause(on) {
   $('.game').classList.toggle('paused', on);
   if (on) { if ($('#end').open) $('#end').close(); $('#rest').showModal(); } else $('#rest').close();
 }
-function quitSolo() { saveSolo(); S = null; draw(); }
+function quitSolo() { saveSolo(); go('solo', { variant: S.variant }); }
+// ---------- variants: Solo, Race and VS each open their own page of choices ----------
+const SHAPES = {                              // the nine Symboku symbols, drawn in a 24 by 24 box
+  1: '<circle cx="12" cy="12" r="9"/>',
+  2: '<path d="M12 2.500 22.500 21h-21z"/>',
+  3: '<path d="M3.500 3.500h17v17h-17z"/>',
+  4: '<path d="M12 1.500l3.100 6.900 7.400.8-5.500 5 1.600 7.300L12 17.800l-6.600 3.700L7 14.200l-5.500-5 7.400-.8z"/>',
+  5: '<path d="M12 21.500C5 16 1.500 12.500 1.500 8.300A5.500 5.500 0 0 1 12 5.900a5.500 5.500 0 0 1 10.500 2.400c0 4.200-3.500 7.700-10.500 13.200z"/>',
+  6: '<path d="M16 2A10.500 10.500 0 1 0 21.500 17.500 9 9 0 0 1 16 2z"/>',
+  7: '<path d="M14.500 1 4 14h6.500L9 23l11-13.500h-7z"/>',
+  8: '<path d="M8.500 2h7v6.500H22v7h-6.500V22h-7v-6.500H2v-7h6.500z"/>',
+  9: '<path d="M12 1.500C16.500 8 19.500 11.500 19.500 15.500a7.500 7.500 0 0 1-15 0C4.500 11.500 7.500 8 12 1.500z"/>'
+};
+const shape = (n, css = '') => `<svg viewBox="0 0 24 24" fill="currentColor" style="${css}" aria-hidden="true">${SHAPES[n]}</svg>`;
+const CLUE_MAP = '309000510805090040200300006608000000502106407000000109100009003080020701027000604';
+const tint = { b: 'var(--me)', p: 'var(--ri)', g: 'var(--gap)' };
+const mini = (f, w = 9, h = 9) => `<span class="mini" style="grid-template-columns:repeat(${w},1fr)">${[...Array(w * h).keys()].map((i) => `<i style="background:${CLUE_MAP[i] !== '0' ? 'var(--ink)' : f(i * 37 % 83)}"></i>`).join('')}</span>`;
+const stack = (...grids) => grids.map((g, k) => `<span class="layer" style="left:${k * 100 / 3 / Math.max(1, grids.length - 1)}%;top:${k * 100 / 3 / Math.max(1, grids.length - 1)}%">${g}</span>`).join('');
+const ART = {
+  one: () => mini((k) => (k < 55 ? tint.b : tint.g)),
+  duel: () => stack(mini((k) => (k < 50 ? tint.b : tint.g)), mini((k) => (k < 40 ? tint.p : tint.g))),
+  shared: () => mini((k) => (k > 70 ? tint.g : k % 2 ? tint.p : tint.b)),
+  six: () => mini((k) => (k < 55 ? tint.b : tint.g), 6, 6),
+  four: () => mini((k) => (k < 55 ? tint.b : tint.g), 6, 4),
+  symbols: (w = 3, h = 3) => `<span class="mini syms" style="grid-template-columns:repeat(${w},1fr)">${[...Array(w * h).keys()].map((i) => `<i>${shape(w === 3 ? i + 1 : (i * 2 + Math.floor(i / w)) % (w === 9 ? 9 : 6) + 1)}</i>`).join('')}</span>`,
+  pyramid: () => `<svg viewBox="0 0 88 88" style="width:100%;height:100%" aria-hidden="true">${[[88, 0], [58, 18], [34, 36], [58, 54], [88, 72]].map(([w, y], k) => `<rect x="${44 - w / 2}" y="${y}" width="${w}" height="15" rx="2" style="fill:var(${k < 2 ? '--me' : k === 2 ? '--sun' : '--gap'});stroke:var(--ink);stroke-width:2"/>`).join('')}</svg>`,
+  marathon: () => stack(mini(() => tint.b), mini(() => tint.b), mini((k) => (k < 35 ? tint.b : tint.g))),
+  heist: () => `<span class="mini" style="grid-template-columns:repeat(9,1fr)">${[...Array(81).keys()].map((i) => `<i style="background:${Math.floor(i / 9) === 4 || i % 9 === 6 ? tint.b : CLUE_MAP[i] !== '0' ? 'var(--ink)' : i * 37 % 83 > 62 ? tint.g : tint.p}"></i>`).join('')}</span>`,
+  quake: () => `${mini((k) => (k > 70 ? tint.g : k % 2 ? tint.p : tint.b))}<svg viewBox="0 0 88 88" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><path d="M52-2 38 22l16 10-22 20 14 8-16 30" fill="none" style="stroke:var(--sun);stroke-width:9;stroke-linejoin:bevel"/><path d="M52-2 38 22l16 10-22 20 14 8-16 30" fill="none" style="stroke:var(--ink);stroke-width:4;stroke-linejoin:bevel"/></svg>`,
+  blitz: () => `<svg viewBox="0 0 88 88" style="width:100%;height:100%" aria-hidden="true"><path d="M36 2h16v10H36z" style="fill:var(--sun)"/><path d="M66 14l8 8-6 6-8-8z" style="fill:var(--sun)"/><circle cx="44" cy="50" r="37" style="fill:var(--sun)"/><circle cx="44" cy="50" r="29" style="fill:var(--paper)"/><path d="M44 50V21a29 29 0 0 1 25.100 43.500z" style="fill:var(--ri)"/><circle cx="44" cy="50" r="5" style="fill:var(--ink)"/></svg>`
+};
+const KINDS = {
+  solo: [['standard', 'Standard', 'The classic 9x9.', 'one'], ['6x6', '6x6', 'Digits 1 to 6. Quicker games.', 'six'], ['6x4', '6x4', 'Six across, four down. The quickest.', 'four'], ['symboku', 'Symboku', 'Nine symbols in place of numbers.', 'symbols']],
+  race: [['standard', 'Standard', 'One 9x9 each. First to finish wins.', 'duel'], ['pyramid', 'Pyramid', 'Five puzzles: big, small, tiny, small, big.', 'pyramid'], ['marathon', 'Marathon', 'Three, five, seven or nine puzzles in a row.', 'marathon']],
+  vs: [['thief', 'Grid Thief', 'One grid. Steal the bonus squares.', 'shared'], ['heist', 'Heist', 'Finish a line, take their squares in it.', 'heist'], ['blitz', 'Blitz', 'Three minutes. Most points wins.', 'blitz'], ['quake', 'Earthquake', 'No stealing. Hidden multipliers, hidden quakes.', 'quake']]
+};
+const SIZES = [['9x9', '9x9', 'All nine symbols.'], ['6x6', '6x6', 'Six symbols. Quicker games.'], ['6x4', '6x4', 'Six across, four down. The quickest.']];
+const kindName = (mode, id) => (KINDS[mode].find((k) => k[0] === id) || KINDS[mode][0])[1];
+const titleOf = (id) => (id.startsWith('symboku-') ? 'Symboku ' + id.slice(8) : kindName('solo', id));
+const go = (phase, more = {}) => { S = { mode: 'solo', phase, ...more }; view = ''; draw(); };
+const BACK = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const hero = (title, back) => { const L = LOOKS[look]; return `<div class="hero ${back ? 'sub' : ''}">${L.art ? `<svg viewBox="0 0 440 190" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${typeof L.art === 'function' ? L.art() : L.art}</svg>` : ''}${back ? `<button class="back" id="leave" aria-label="Back">${BACK}</button>` : ''}<h1>${title}</h1></div>`; };
+const pick = (id, title, text, art, last) => `<button class="pick ${last ? 'ink' : 'white'}" data-kind="${id}"><span><strong>${title}</strong>${text}</span><span class="art" aria-hidden="true">${art}</span></button>`;
+function kinds() {
+  const list = KINDS[S.group], group = S.group, resume = (id) => { const g = group === 'solo' && saved(id); return g ? 'Continue your ' + g.level.toLowerCase() + ' puzzle.' : ''; };
+  app.innerHTML = `<section class="screen" style="justify-content:flex-start">${hero({ solo: 'Solo', race: 'Race', vs: 'VS' }[group], true)}
+<div class="col">${list.map(([id, name, text, art], k) => pick(id, name, resume(id) || text, ART[art](), k === list.length - 1)).join('')}</div></section>`;
+  $('#leave').onclick = () => { S = null; draw(); };
+  document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => {
+    const id = b.dataset.kind;
+    if (group !== 'solo') return ask({ t: 'create', mode: group, variant: id, name: store.get('name') });
+    if (id === 'symboku') go('sizes'); else go('solo', { variant: id });
+  }; });
+}
+function sizes() {
+  app.innerHTML = `<section class="screen" style="justify-content:flex-start">${hero('Symboku', true)}
+<div class="col">${SIZES.map(([id, name, text], k) => pick('symboku-' + id, name, saved('symboku-' + id) ? 'Continue your ' + saved('symboku-' + id).level.toLowerCase() + ' puzzle.' : text, ART.symbols(+id[0], +id[2]), k === SIZES.length - 1)).join('')}</div>
+<div><h2 style="font-size:18px;margin-bottom:8px">The symbols</h2><div class="keys">${Object.keys(SHAPES).map((n) => shape(n)).join('')}</div></div></section>`;
+  $('#leave').onclick = () => go('kinds', { group: 'solo' });
+  document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => go('solo', { variant: b.dataset.kind }); });
+}
 function solo() {
-  const g = saved(), level = store.get('level') || 'Medium';
+  const id = S.variant || 'standard', g = saved(id);
   app.innerHTML = `<section class="screen">
 <button class="back" id="leave" aria-label="Back to home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-<h1 class="big">Solo</h1>
+<h1 class="big">${titleOf(id)}</h1>
 ${g ? `<div class="col"><button class="btn ink" id="resume">Continue ${g.level.toLowerCase()} puzzle</button><p>${percent(g)}% solved, ${clock(g.elapsed)} on the clock</p></div>` : ''}
-<div style="flex:1"><h2 style="font-size:18px;margin-bottom:8px">New puzzle</h2><div class="col">${LEVELS.map((l) => `<button class="btn white solo-level" data-l="${l}"><span>${l}</span><span>${bestTime(l) ? 'Best ' + clock(bestTime(l)) : 'No time yet'}</span></button>`).join('')}</div>${g ? '<p style="margin-top:12px">Starting a new puzzle replaces the saved one.</p>' : ''}</div></section>`;
-  $('#leave').onclick = () => { S = null; draw(); };
-  if (g) $('#resume').onclick = () => playSolo(g);
-  document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => newSolo(b.dataset.l); });
+<div style="flex:1"><h2 style="font-size:18px;margin-bottom:8px">New puzzle</h2><div class="col">${LEVELS.map((l) => `<button class="btn white solo-level" data-l="${l}"><span>${l}</span><span>${bestTime(l, id) ? 'Best ' + clock(bestTime(l, id)) : 'No time yet'}</span></button>`).join('')}</div>${g ? '<p style="margin-top:12px">Starting a new puzzle replaces the saved one.</p>' : ''}</div></section>`;
+  $('#leave').onclick = () => (id.startsWith('symboku-') ? go('sizes') : go('kinds', { group: 'solo' }));
+  if (g) $('#resume').onclick = () => playSolo({ ...g, variant: id });
+  document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => newSolo(b.dataset.l, id); });
 }
 function soloDone() {
   if (S.lost) {
     app.innerHTML = `<section class="screen done"><h1>Three mistakes. You’re out</h1>
 <p style="font-size:19px;font-weight:700">You got ${percent(S)}% of the way in ${clock(S.elapsed)}.</p>
-<div class="finished" role="img" aria-label="The grid when you went out">${[...S.board].map((d, i) => `<span class="${d === '0' ? 'none' : S.puzzle[i] === '0' ? 'top1' : 'top2'}">${d === '0' ? '' : d}</span>`).join('')}</div>
+<div class="finished" style="--w:${geo().w}" role="img" aria-label="The grid when you went out">${[...S.board].map((d, i) => `<span class="${d === '0' ? 'none' : S.puzzle[i] === '0' ? 'top1' : 'top2'}">${d === '0' ? '' : sym(+d)}</span>`).join('')}</div>
 <div class="col"><button class="btn sun" id="again">Try this puzzle again</button><button class="btn line" id="fresh">New ${S.level.toLowerCase()} puzzle</button><button class="btn" id="leave" style="background:none">Home</button></div></section>`;
-    $('#again').onclick = () => playSolo({ level: S.level, puzzle: S.puzzle, solution: S.solution });
-    $('#fresh').onclick = () => newSolo(S.level);
+    $('#again').onclick = () => playSolo({ level: S.level, variant: S.variant, puzzle: S.puzzle, solution: S.solution });
+    $('#fresh').onclick = () => newSolo(S.level, S.variant);
     $('#leave').onclick = () => { S = null; draw(); };
     return;
   }
   app.innerHTML = `<section class="screen done"><h1>Solved in ${clock(S.elapsed)}</h1>
 <p style="font-size:19px;font-weight:700">${S.record ? (S.before ? 'New best! ' + clock(S.before) + ' was your old one.' : 'Your first ' + S.level.toLowerCase() + ' time. Now beat it.') : clock(S.elapsed - S.before) + ' behind your best'}</p>
-<div class="finished" role="img" aria-label="Your finished grid">${[...S.board].map((d, i) => `<span class="${S.puzzle[i] === '0' ? 'top1' : 'top2'}">${d}</span>`).join('')}</div>
-<div>${row('Difficulty', S.level)}${row('Mistakes', S.mistakes)}${row('Best time', clock(bestTime(S.level)))}</div>
+<div class="finished" style="--w:${geo().w}" role="img" aria-label="Your finished grid">${[...S.board].map((d, i) => `<span class="${S.puzzle[i] === '0' ? 'top1' : 'top2'}">${sym(+d)}</span>`).join('')}</div>
+<div>${row('Puzzle', titleOf(S.variant))}${row('Difficulty', S.level)}${row('Mistakes', S.mistakes)}${row('Best time', clock(bestTime(S.level, S.variant)))}</div>
 <div class="col"><button class="btn sun" id="again">Another ${S.level.toLowerCase()} puzzle</button><button class="btn" id="leave" style="background:none">Home</button></div></section>`;
-  $('#again').onclick = () => newSolo(S.level);
+  $('#again').onclick = () => newSolo(S.level, S.variant);
   $('#leave').onclick = () => { S = null; draw(); };
 }
 
@@ -427,60 +588,58 @@ const rival = () => S.players[1 - S.me];
 const row = (a, b) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
 function draw() {
   const next = !S ? 'home' : S.phase;
-  if (next !== view) { view = next; scrollTo(0, 0); ({ home, lobby, count, play, done, solo, settings, how })[view](); keepAwake(); }
+  if (next !== view) { view = next; scrollTo(0, 0); ({ home, lobby, count, play, done, solo, settings, how, kinds, sizes })[view](); keepAwake(); guard(); }
   else if (view === 'home') { const e = $('#err'); e.textContent = error; e.hidden = !error; }
   else if (view === 'play') paint();
   else if (view !== 'count') ({ lobby, done })[view]();
 }
 function home() {
-  const mini = (f) => `<span class="mini">${[...'309000510805090040200300006608000000502106407000000109100009003080020701027000604'].map((v, i) => `<i style="background:${v !== '0' ? 'var(--ink)' : f(i * 37 % 83)}"></i>`).join('')}</span>`;
-  const b = 'var(--me)', p = 'var(--ri)', g = 'var(--gap)', L = LOOKS[look];
   app.innerHTML = `<section class="screen">
-<div class="hero">${L.art ? `<svg viewBox="0 0 440 190" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${typeof L.art === 'function' ? L.art() : L.art}</svg>` : ''}<h1>Grid Thief</h1></div>
+${hero('Grid Thief')}
 <p class="err" id="err" role="alert" ${error ? '' : 'hidden'}>${esc(error)}</p>
 <div><label for="name">Your name</label><input class="field" id="name" maxlength="14" autocomplete="nickname" value="${esc(store.get('name'))}" style="margin-top:4px"></div>
 <div class="col" ${invite ? 'style="order:1"' : ''}>
-<button class="pick sheet" id="solo"><span><strong>Solo</strong>${saved() ? 'Continue your ' + saved().level.toLowerCase() + ' puzzle.' : 'Just you against your best time.'}</span><span class="art" aria-hidden="true">${mini((k) => (k < 55 ? b : g))}</span></button>
-<button class="pick white" id="race"><span><strong>Race</strong>A grid each. First to finish wins.</span><span class="art" aria-hidden="true"><span style="position:absolute;left:0;top:0;width:58px;border:2px solid;border-radius:9px">${mini((k) => (k < 50 ? b : g))}</span><span style="position:absolute;right:0;bottom:0;width:58px;border:2px solid;border-radius:9px">${mini((k) => (k < 40 ? p : g))}</span></span></button>
-<button class="pick ink" id="vs"><span><strong>VS</strong>One grid. Most points wins.</span><span class="art" aria-hidden="true">${mini((k) => (k > 70 ? g : k % 2 ? p : b))}</span></button>
+<button class="pick sheet" id="solo"><span><strong>Solo</strong>${'Just you against your best time.'}</span><span class="art" aria-hidden="true">${ART.one()}</span></button>
+<button class="pick white" id="race"><span><strong>Race</strong>A grid each. First to finish wins.</span><span class="art" aria-hidden="true">${ART.duel()}</span></button>
+<button class="pick ink" id="vs"><span><strong>VS</strong>One grid. Most points wins.</span><span class="art" aria-hidden="true">${ART.shared()}</span></button>
 </div>
 <form id="join"><label for="code">Friend’s code</label><div style="display:grid;grid-template-columns:1fr 112px;gap:8px;margin-top:4px">
 <input class="field" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KITE 42" value="${esc(invite)}"><button class="btn blue">Join</button></div></form>
 <div class="two" style="order:2"><button class="btn line" id="how">How to play</button><button class="btn line" id="settings">Game settings</button></div>
-<div style="order:3">Theme<div class="looks">${Object.entries(LOOKS).map(([k, v]) => `<button data-look-pick="${k}" aria-pressed="${k === look}"><i aria-hidden="true">${v.dots.map((c) => `<span style="background:${c}"></span>`).join('')}</i>${v.name}</button>`).join('')}</div></div>
 </section>`;
-  document.querySelectorAll('[data-look-pick]').forEach((b) => { b.onclick = () => { store.set('name', $('#name').value.trim()); wear(b.dataset.lookPick); home(); document.querySelector(`[data-look-pick="${look}"]`).focus({ preventScroll: true }); }; });
   const name = () => { const n = $('#name').value.trim(); store.set('name', n); if (!n) { error = 'Add your name first, so your friend knows it’s you.'; draw(); $('#name').focus(); } return n; };
   $('#how').onclick = () => { store.set('name', $('#name').value.trim()); S = { mode: 'solo', phase: 'how' }; draw(); };
   $('#settings').onclick = () => { store.set('name', $('#name').value.trim()); S = { mode: 'solo', phase: 'settings' }; draw(); };
-  $('#solo').onclick = () => { store.set('name', $('#name').value.trim()); S = { mode: 'solo', phase: 'solo' }; draw(); };
-  $('#race').onclick = () => { const n = name(); if (n) ask({ t: 'create', mode: 'race', name: n }); };
-  $('#vs').onclick = () => { const n = name(); if (n) ask({ t: 'create', mode: 'vs', name: n }); };
+  $('#solo').onclick = () => { store.set('name', $('#name').value.trim()); go('kinds', { group: 'solo' }); };
+  $('#race').onclick = () => { const n = name(); if (n) go('kinds', { group: 'race' }); };
+  $('#vs').onclick = () => { const n = name(); if (n) go('kinds', { group: 'vs' }); };
   $('#join').onsubmit = (e) => { e.preventDefault(); const n = name(); if (n) ask({ t: 'join', code: $('#code').value, name: n }); };
 }
 function lobby() {
   if ($('#bonus') && $('#bonus').open) return;      // don't close the explanation when the lobby updates
-  const host = S.me === 0, full = S.players.length === 2, vs = S.mode === 'vs', bot = full && S.players[1].bot;
+  const host = S.me === 0, full = S.players.length === 2, vs = S.mode === 'vs', bot = full && S.players[1].bot, name = kindName(S.mode, S.variant), long = S.variant === 'marathon', pyr = S.variant === 'pyramid', blitz = S.variant === 'blitz', quake = S.variant === 'quake', heist = S.variant === 'heist';
   app.innerHTML = `<section class="screen" style="flex:none;gap:10px;padding-bottom:22px">
 <button class="back" id="leave" aria-label="Leave match"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-${bot ? `<h1 class="code">${vs ? 'VS' : 'Race'}</h1>` : `<h1 style="font-size:18px;font-weight:700">${vs ? 'VS' : 'Race'} code</h1><div class="code">${esc(pretty(S.code))}</div>`}
+${bot ? `<h1 class="code" style="font-size:clamp(40px,13vw,64px)">${name}</h1>` : `<h1 style="font-size:18px;font-weight:700">${name} code</h1><div class="code">${esc(pretty(S.code))}</div>`}
 <button class="btn white" id="share" ${full ? 'hidden' : ''}>Send invite link</button>${host && !full ? '<button class="btn line" id="robot">Play a robot instead</button>' : ''}</section>
 <section class="screen sheet">
 <div>${[0, 1].map((i) => { const p = S.players[i]; return `<div style="display:flex;align-items:center;gap:12px;height:54px;font-size:18px;font-weight:700"><span class="disc ${p ? (i === S.me ? 'p0' : 'p1') : 'px'}" aria-hidden="true">${p ? esc([...p.name][0].toUpperCase()) : '?'}</span><span style="flex:1">${p ? esc(p.name) + (i === S.me ? ' (you)' : '') : 'Waiting for your friend'}</span>${p && p.bot ? '<button id="norobot" class="link">Remove</button>' : `<span style="font-size:16px">${p ? (p.online ? 'Here' : 'Offline') : ''}</span>`}</div>`; }).join('')}</div>
 ${bot ? `<div class="col"><h2 style="font-size:16px">Robot speed</h2><div class="levels three">${['Slow', 'Normal', 'Fast'].map((v) => `<button data-speed="${v}" aria-pressed="${v === S.speed}">${v}</button>`).join('')}</div></div>` : ''}
+${long ? `<div class="col"><h2 style="font-size:16px">Puzzles in a row</h2><div class="levels">${[3, 5, 7, 9].map((n) => `<button data-laps="${n}" aria-pressed="${n === S.laps}" ${host ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>` : ''}${pyr ? `<div><h2 style="font-size:16px;margin-bottom:10px">Five puzzles in this order</h2><div class="steps">${['9x9', '6x6', '6x4', '6x6', '9x9'].map((z) => `<span>${mini(() => tint.g, +z[0], +z[2])}${z}</span>`).join('')}</div></div>` : ''}
 <div class="col"><h2 style="font-size:16px">${bot ? 'Puzzle difficulty' : 'Difficulty'}${host ? '' : ', picked by ' + esc(S.players[0].name)}</h2><div class="levels">${LEVELS.map((l) => `<button data-l="${l}" aria-pressed="${l === S.level}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
-<div>${vs ? row('Fill a square', '+1') + row('Bonus: finish a row, column or box', '+3 each') : row('Same puzzle', 'a grid each') + row('First to finish', 'wins')}${row('Wrong digit', '5 second lock')}${row('Three mistakes', 'you lose')}${vs ? '<button class="link" id="why" style="padding:0">How bonus squares work</button><dialog id="bonus" class="help" aria-labelledby="bh"><h2 id="bh">Bonus squares</h2>' + bonusHelp() + '<button class="btn ink" id="got">Got it</button></dialog>' : ''}</div>
-<button class="btn blue" id="start" ${host && full ? '' : 'disabled'}>${!full ? 'Waiting for your friend' : host ? (vs ? 'Start VS' : 'Start race') : 'Waiting for ' + esc(S.players[0].name) + ' to start'}</button>
+<div>${blitz ? row('Time limit', '3 minutes') : ''}${heist ? row('Every square you own', '1 point') + row('Finish a row, column or box', 'steal it') : vs ? row('Fill a square', '+1') + (quake ? row('Hidden multipliers', '2x, 3x or 5x') + row('Hidden earthquakes', '−5 points') : row('Bonus: finish a row, column or box', '+3 each')) : row(long ? 'Same ' + S.laps + ' puzzles' : pyr ? 'Same five puzzles' : 'Same puzzle', 'a grid each') + row(long ? 'First to finish all ' + S.laps : pyr ? 'First to finish all five' : 'First to finish', 'wins')}${row('Wrong digit', '5 second lock')}${row(long || pyr ? 'Three mistakes in one puzzle' : 'Three mistakes', 'you lose')}${vs && !quake && !heist ? '<button class="link" id="why" style="padding:0">How bonus squares work</button><dialog id="bonus" class="help" aria-labelledby="bh"><h2 id="bh">Bonus squares</h2>' + bonusHelp() + '<button class="btn ink" id="got">Got it</button></dialog>' : ''}</div>
+<button class="btn blue" id="start" ${host && full ? '' : 'disabled'}>${!full ? 'Waiting for your friend' : host ? (vs ? 'Start ' + name : 'Start race') : 'Waiting for ' + esc(S.players[0].name) + ' to start'}</button>
 </section>`;
-  if (vs) { $('#why').onclick = () => $('#bonus').showModal(); $('#got').onclick = () => { $('#bonus').close(); lobby(); }; $('#bonus').oncancel = () => setTimeout(lobby); }
-  $('#leave').onclick = leave;
+  if (vs && !quake && !heist) { $('#why').onclick = () => $('#bonus').showModal(); $('#got').onclick = () => { $('#bonus').close(); lobby(); }; $('#bonus').oncancel = () => setTimeout(lobby); }
+  $('#leave').onclick = () => leave();
   $('#start').onclick = () => say({ t: 'start' });
   if ($('#robot')) $('#robot').onclick = () => say({ t: 'robot', on: true });
   if ($('#norobot')) $('#norobot').onclick = () => say({ t: 'robot', on: false });
+  document.querySelectorAll('[data-laps]').forEach((b) => { b.onclick = () => say({ t: 'laps', laps: +b.dataset.laps }); });
   document.querySelectorAll('[data-speed]').forEach((b) => { b.onclick = () => say({ t: 'speed', speed: b.dataset.speed }); });
   document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => say({ t: 'level', level: b.dataset.l }); });
   $('#share').onclick = async () => {
-    const url = location.origin + '/?code=' + S.code, text = `${vs ? 'Sudoku VS' : 'Sudoku race'}? My code is ${pretty(S.code)}`;
+    const url = location.origin + '/?code=' + S.code, text = `Sudoku ${vs ? 'VS' : 'race'} (${name})? My code is ${pretty(S.code)}`;
     try { if (navigator.share) return await navigator.share({ title: 'Grid Thief', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + ' ' + url); $('#share').textContent = 'Link copied'; } catch { $('#share').textContent = 'Read them the code above'; }
   };
@@ -490,16 +649,17 @@ function count() {
   tick();
 }
 function play() {
-  const vs = S.mode === 'vs', one = isSolo(), foe = one ? '' : esc(rival().name);
-  app.innerHTML = `<section class="screen game">
-<div class="top"><button id="leave">${one ? 'Leave' : 'End game'}</button>${vs ? '' : '<span class="clock" id="clock"></span>'}${one && !on('timer') ? '<style>#clock{visibility:hidden}</style>' : ''}${one ? '<button id="pause" style="padding:0 0 0 8px">Pause</button>' : '<span id="news" aria-live="polite"></span>'}</div>
+  const vs = S.mode === 'vs', one = isSolo(), foe = one ? '' : esc(rival().name), G = geo(), many = !one && S.stages > 1, digits = [...Array(G.n).keys()].map((d) => d + 1);
+  const edge = (i) => { const x = i % G.w, y = Math.floor(i / G.w), side = (end, box) => (end ? '0' : box ? '2px solid var(--ink)' : '1px solid var(--rule)'); return `border-right:${side(x === G.w - 1, x % G.bw === G.bw - 1)};border-bottom:${side(y === G.h - 1, y % G.bh === G.bh - 1)}`; };
+  app.innerHTML = `<section class="screen game ${many ? 'staged' : S.variant === 'blitz' ? 'blitz' : ''}" style="--w:${G.w};--h:${G.h}">
+<div class="top"><button id="leave">${one ? 'Leave' : 'End game'}</button>${vs && S.variant !== 'blitz' ? '' : '<span class="clock" id="clock"></span>'}${one && !on('timer') ? '<style>#clock{visibility:hidden}</style>' : ''}${one ? '<button id="pause" style="padding:0 0 0 8px">Pause</button>' : '<span id="news" aria-live="polite"></span>'}</div>
 ${vs ? `<div class="scores"><div class="p0"><span>You<em id="m0"></em></span><b id="s0"></b></div><div class="p1"><span>${foe}<em id="m1"></em></span><b id="s1"></b></div></div>`
-    : one ? `<div><div class="lane"><span>${S.level}</span><span class="track"><i id="t0" class="p0"></i></span><span id="s0"></span></div><div class="facts"><span id="miss"></span><span>${bestTime(S.level) ? 'Best ' + clock(bestTime(S.level)) : ''}</span></div></div>`
-    : `<div>${[0, 1].map((k) => `<div class="lane duel"><span>${k ? foe : 'You'}</span><em id="m${k}"></em><span class="track"><i id="t${k}" class="p${k}"></i></span><span id="s${k}"></span></div>`).join('')}</div>`}
-<div id="board">${Array(81).fill('<button></button>').join('')}</div>
-<div class="tabs" id="tabs" role="group" aria-label="Input mode"><button id="byN">Number first</button><button id="byS">Square first</button></div>
+    : one ? `<div><div class="lane"><span>${S.level}</span><span class="track"><i id="t0" class="p0"></i></span><span id="s0"></span></div><div class="facts"><span id="miss"></span><span>${bestTime(S.level, S.variant) ? 'Best ' + clock(bestTime(S.level, S.variant)) : ''}</span></div></div>`
+    : `<div>${[0, 1].map((k) => `<div class="lane duel"><span>${k ? foe : 'You'}</span><em id="m${k}"></em><span class="track"><i id="t${k}" class="p${k}"></i></span><span id="s${k}"></span></div>`).join('')}${many ? '<div class="facts"><span id="step"></span><span id="rstep"></span></div>' : ''}</div>`}
+<div id="board">${G.all.map((i) => `<button style="${edge(i)}"></button>`).join('')}</div>
+<div class="tabs" id="tabs" role="group" aria-label="Input mode"><button id="byN">${S.variant.startsWith('symboku') ? 'Symbol' : 'Number'} first</button><button id="byS">Square first</button></div>
 <div class="lock" id="lock" role="status" hidden></div>
-<div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-d="${d}">${d}</button>`).join('')}<button id="notes">Notes</button></div>
+<div class="pad ${G.n === 6 ? 'six' : ''}" id="pad">${digits.map((d) => `<button data-d="${d}" aria-label="${spoken(d)}">${sym(d)}</button>`).join('')}<button id="notes">Notes</button></div>
 <dialog id="end" aria-labelledby="endh"><h2 id="endh">${one ? 'Leave this puzzle?' : 'End this game?'}</h2><p>${one ? 'It’s saved, so you can pick it up again from Solo.' : foe + ' gets the win. You can still have a rematch.'}</p><button class="btn ink" id="keep">Keep playing</button><button class="btn line" id="quit">${one ? 'Save and leave' : 'End game'}</button></dialog>
 ${one ? '<dialog id="rest" aria-labelledby="resth"><h2 id="resth">Paused</h2><p>The clock has stopped.</p><button class="btn ink" id="resume">Resume</button></dialog>' : ''}
 </section>`;
@@ -508,46 +668,51 @@ ${one ? '<dialog id="rest" aria-labelledby="resth"><h2 id="resth">Paused</h2><p>
   $('#quit').onclick = () => { $('#end').close(); one ? quitSolo() : say({ t: 'end' }); };
   if (one) { $('#pause').onclick = () => pause(true); $('#resume').onclick = () => pause(false); $('#rest').oncancel = (e) => { e.preventDefault(); pause(false); }; if (S.paused) { S.paused = false; pause(true); } }
   [...$('#board').children].forEach((c, i) => { c.onclick = () => tap(i); });
-  $('#pad').onclick = (e) => { const d = +e.target.dataset.d; if (d) press(d); };
-  $('#notes').onclick = () => { ui.notesOn = !ui.notesOn; paint(); };
+  $('#pad').onclick = (e) => { const k = e.target.closest('[data-d]'), d = k && +k.dataset.d; if (d) press(d); };
+  $('#notes').onclick = () => { if (quaking()) return; ui.notesOn = !ui.notesOn; paint(); };
   const mode = (n) => () => { ui.byNumber = n; ui.num = 0; store.set('input', n ? 'number' : 'square'); paint(); };
   $('#byN').onclick = mode(true); $('#byS').onclick = mode(false);
   paint();
 }
 function put(d, i) {
+  if (quaking()) return;
   if (S.board[i] !== '0' || ui.wait[i]) return;
   if (ui.notesOn) { const n = ui.notes[i] || (ui.notes[i] = new Set()); n.has(d) ? n.delete(d) : n.add(d); if (isSolo()) saveSolo(); }
   else if (isSolo()) { if (Date.now() >= ui.lockEnd) putSolo(d, i); }
-  else if (Date.now() >= ui.lockEnd && ws.readyState === 1) { ui.wait[i] = d; say({ t: 'place', i, d }); }
+  else if (Date.now() >= ui.lockEnd && ws.readyState === 1) { ui.wait[i] = d; say({ t: 'place', i, d, stage: S.stage }); }
 }
 function tap(i) {
+  if (quaking()) return;                       // nothing can be picked until the ground settles
   ui.sel = i;
   if (ui.byNumber) { if (S.board[i] !== '0') ui.num = +S.board[i]; else if (ui.num) put(ui.num, i); }
   if (view === 'play') paint();
 }
-function press(d) { if (ui.byNumber) ui.num = ui.num === d ? 0 : d; else put(d, ui.sel); if (view === 'play') paint(); }
+function press(d) { if (quaking()) return; if (ui.byNumber) ui.num = ui.num === d ? 0 : d; else put(d, ui.sel); if (view === 'play') paint(); }
 function paint() {
-  const vs = S.mode === 'vs', B = S.board, shown = ui.byNumber ? ui.num : +B[ui.sel], locked = Date.now() < ui.lockEnd;
+  const vs = S.mode === 'vs', B = S.board, G = geo(), shown = ui.byNumber ? ui.num : +B[ui.sel], shake = quaking(), locked = Date.now() < ui.lockEnd || shake, quake = S.variant === 'quake' && !isSolo();
+  $('#board').classList.toggle('shake', shake);
   if (!locked) ui.bad = null;
   [...$('#board').children].forEach((el, i) => {
     const v = +B[i], own = vs && +S.own[i] ? (+S.own[i] - 1 === S.me ? 1 : 2) : 0, wait = !v && ui.wait[i], bad = !v && ui.bad && ui.bad.i === i;
     const n = v ? [] : [...(ui.notes[i] || [])];
-    const prize = vs && !v ? LINES.filter((l) => l.includes(i) && l.every((k) => k === i || B[k] !== '0')).length * BONUS : 0;
+    const ends = vs && !v && !quake ? LINES.filter((l) => l.includes(i) && l.every((k) => k === i || B[k] !== '0')) : [];
+    const prize = !ends.length ? 0 : S.variant === 'heist' ? 1 + new Set(ends.flat().filter((k) => +S.own[k] === 2 - S.me)).size : 1 + ends.length * BONUS;   // points for taking it
     const c = [];
     if (own) c.push('o' + own); else if (v && S.puzzle[i] === '0') c.push('mine');
     if (!ui.byNumber && on('lines') && near(i, ui.sel) && !own) c.push('near');
     if (prize) c.push('prize');
+    if (quake && S.cracks.includes(i)) c.push('crack');
     if ((v && v === shown && on('same')) || (!ui.byNumber && i === ui.sel)) c.push('hit');
     if (wait) c.push('wait'); if (bad) c.push('bad');
     if (wait || bad || n.length) { const k = c.indexOf('prize'); if (k >= 0 && !n.length) c.splice(k, 1); }
-    const html = v || wait || (bad && ui.bad.d) || (n.length ? `<span class="notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<span>${n.includes(d) ? d : ''}</span>`).join('')}</span>` : showWorth(i, prize) ? '+' + (prize + 1) : '');
+    const html = sym(v || wait || (bad && ui.bad.d)) || (n.length ? `<span class="notes">${[...Array(G.n).keys()].map((d) => `<span>${n.includes(d + 1) ? sym(d + 1) : ''}</span>`).join('')}</span>` : showWorth(i, prize) ? '+' + prize : '');
     const key = c.join(' ') + '|' + html;
     if (el.dataset.k !== key) { el.dataset.k = key; el.className = c.join(' '); el.innerHTML = html; }
-    const label = `Row ${Math.floor(i / 9) + 1}, column ${i % 9 + 1}, ${v ? v + (own === 1 ? ', yours' : own === 2 ? ', your rival’s' : '') : n.length ? 'notes ' + n.join(' ') : 'empty'}${prize ? ', worth ' + (prize + 1) : ''}`;
+    const label = `Row ${Math.floor(i / G.w) + 1}, column ${i % G.w + 1}, ${v ? spoken(v) + (own === 1 ? ', yours' : own === 2 ? ', your rival’s' : '') : n.length ? 'notes ' + n.map(spoken).join(' ') : 'empty'}${prize ? ', worth ' + prize : ''}`;
     if (el.ariaLabel !== label) el.ariaLabel = label;
   });
   document.querySelectorAll('[data-d]').forEach((k) => {
-    const d = +k.dataset.d, full = [...B].filter((x) => +x === d).length === 9;
+    const d = +k.dataset.d, full = [...B].filter((x) => +x === d).length === G.h;
     k.className = full || locked ? 'off' : ''; k.setAttribute('aria-pressed', ui.byNumber && ui.num === d);
   });
   $('#notes').setAttribute('aria-pressed', ui.notesOn);
@@ -555,30 +720,33 @@ function paint() {
   if (isSolo()) { const p = percent(S); $('#s0').textContent = p + '%'; $('#t0').style.width = p + '%'; $('#miss').innerHTML = 'Mistakes ' + pips(S.mistakes); return tick(); }
   const me = S.players[S.me], r = rival(), N = S.news;
   [me, r].forEach((p, k) => { $('#s' + k).textContent = vs ? p.score : p.percent + '%'; if (!vs) $('#t' + k).style.width = p.percent + '%'; $('#m' + k).innerHTML = pips(p.mistakes); });
-  $('#news').textContent = !r.online ? r.name + ' lost connection' : vs ? (N ? `${N.who === S.me ? 'You' : r.name} ${N.lines.length ? 'finished ' + N.lines.join(' and ') : 'filled a square'}, +${N.gain}` : LOOKS[look].go) : me.squares === r.squares ? 'Tied' : me.squares > r.squares ? '1st' : '2nd';
+  if ($('#step')) { $('#step').textContent = `Puzzle ${S.stage + 1} of ${S.stages}${S.variant === 'pyramid' ? ', ' + S.size : ''}`; $('#rstep').textContent = `${r.name} is on ${Math.min(r.stage + 1, S.stages)}`; }
+  $('#news').textContent = !r.online ? r.name + ' lost connection' : r.shaking ? r.name + ' is shaking!' : vs ? (N ? newsText(N, r) : LOOKS[look].go) : me.stage === r.stage && me.squares === r.squares ? 'Tied' : me.squares > r.squares ? '1st' : '2nd';
   tick();
 }
 function done() {
   if (isSolo()) return soloDone();
   const vs = S.mode === 'vs', me = S.players[S.me], r = rival(), won = S.winner === S.me, tie = S.winner < 0, t = clock(S.elapsed);
-  const title = S.out >= 0 && S.out === S.me ? 'Three mistakes. ' + r.name + ' wins' : S.out >= 0 ? r.name + ' made three mistakes. You win' : S.forfeit ? (won ? r.name + (S.left ? ' left. You win' : ' ended the game. You win') : 'You ended the game') : tie ? `A tie, ${me.score} all` : won ? (vs ? `You won ${me.score} to ${r.score}` : `You won in ${t}`) : vs ? `${r.name} won ${r.score} to ${me.score}` : `${r.name} won in ${t}`;
+  const title = S.timeUp ? (tie ? `Time! A tie, ${me.score} all` : `Time! ${won ? 'You win' : r.name + ' wins'} ${Math.max(me.score, r.score)} to ${Math.min(me.score, r.score)}`) : S.out >= 0 && S.out === S.me ? 'Three mistakes. ' + r.name + ' wins' : S.out >= 0 ? r.name + ' made three mistakes. You win' : S.forfeit ? (won ? r.name + (S.left ? ' left. You win' : ' ended the game. You win') : 'You ended the game') : tie ? `A tie, ${me.score} all` : won ? (vs ? `You won ${me.score} to ${r.score}` : `You won in ${t}`) : vs ? `${r.name} won ${r.score} to ${me.score}` : `${r.name} won in ${t}`;
   const big = (p) => (vs ? p.score : p.percent + '%');
   app.innerHTML = `<section class="screen done"><h1>${esc(title)}</h1>
-<div class="podium">${[me, r].map((p, k) => { const top = tie || won === !k; return `<div><span>${k ? esc(p.name) : 'You'}</span><div style="height:${top ? 34 : 25}svh;min-height:${top ? 170 : 130}px" class="${top ? 'top1' : 'top2'}"><b ${vs ? '' : 'style="font-size:clamp(40px,13vw,62px)"'}>${big(p)}</b><span>${vs ? 'points' : 'solved'}</span></div></div>`; }).join('')}</div>
-<div>${vs ? row('Squares filled', me.squares + ' to ' + r.squares) + row('Lines and boxes finished', me.lines + ' to ' + r.lines) : ''}${row('Wins against ' + r.name, me.wins + ' to ' + r.wins)}</div>
+<div class="podium">${[me, r].map((p, k) => { const top = tie || won === !k; return `<div><span>${k ? esc(p.name) : 'You'}</span><div style="height:${top ? 34 : 25}svh;min-height:${top ? 170 : 130}px" class="${top ? 'top1' : 'top2'}"><b ${vs ? '' : 'style="font-size:clamp(40px,13vw,62px)"'}>${big(p)}</b><span>${S.variant === 'heist' ? 'squares' : vs ? 'points' : 'solved'}</span></div></div>`; }).join('')}</div>
+<div>${vs ? row('Squares filled', me.squares + ' to ' + r.squares) + (S.variant === 'heist' ? row('Squares stolen', me.stolen + ' to ' + r.stolen) : S.variant === 'quake' ? row('Earthquakes hit', me.quakes + ' to ' + r.quakes) : row('Lines and boxes finished', me.lines + ' to ' + r.lines)) : S.stages > 1 ? row('Puzzles solved', Math.min(me.stage, S.stages) + ' to ' + Math.min(r.stage, S.stages)) : ''}${row('Wins against ' + r.name, me.wins + ' to ' + r.wins)}</div>
 <div class="col">${S.left ? '' : `<button class="btn sun" id="again" ${me.again ? 'disabled' : ''}>${me.again ? 'Waiting for ' + esc(r.name) : r.again && !r.bot ? esc(r.name) + ' wants a rematch' : 'Rematch'}</button>`}<button class="btn" id="leave" style="background:none">Home</button></div></section>`;
   if ($('#again')) $('#again').onclick = () => say({ t: 'again' });
-  $('#leave').onclick = leave;
+  $('#leave').onclick = () => leave(true);
 }
 function tick() {
   if (!S) return;
   if (view === 'count') { const n = $('#n'); if (n) n.textContent = Math.max(1, Math.ceil((S.startIn - (Date.now() - at)) / 1000 - 0.55)); }
   if (view !== 'play') return;
-  if ($('#clock')) $('#clock').textContent = clock(isSolo() ? elapsed() : S.elapsed + Date.now() - at);
-  const left = ui.lockEnd - Date.now();
+  if ($('#clock')) { const rest = S.variant === 'blitz' ? Math.max(0, S.timeLeft - (Date.now() - at)) : null; $('#clock').textContent = clock(rest !== null ? Math.ceil(rest / 1000) * 1000 : isSolo() ? elapsed() : S.elapsed + Date.now() - at); $('#clock').classList.toggle('last', rest !== null && rest < 15000); }
+  const shake = quaking(), left = (shake ? ui.quakeEnd : ui.lockEnd) - Date.now();
+  $('#lock').classList.toggle('quake', shake);
   $('#lock').hidden = left <= 0; $('#tabs').hidden = left > 0;
-  if (left > 0) $('#lock').textContent = isSolo() ? 'Wrong digit' : 'Wrong digit. Back in ' + Math.ceil(left / 1000);
-  else if (ui.bad) paint();
+  if (shake) $('#lock').textContent = 'Earthquake! Hold on ' + Math.ceil(left / 1000);
+  else if (left > 0) $('#lock').textContent = isSolo() ? 'Wrong digit' : 'Wrong digit. Back in ' + Math.ceil(left / 1000);
+  else if (ui.bad || $('#board').classList.contains('shake')) paint();
 }
 async function keepAwake() {
   try { if (view === 'play') wake = await navigator.wakeLock.request('screen'); else if (wake) { wake.release(); wake = null; } } catch {}
