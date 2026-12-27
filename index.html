@@ -119,6 +119,8 @@ dialog.help{max-height:90svh;overflow:auto}dialog.help[open]{gap:2px}
 .pit{background:var(--btn);color:var(--onbtn)}.pit #board{color:var(--ink);box-shadow:0 0 0 6px var(--sun)}.pit .pad button{background:var(--paper);color:var(--ink)}.pit .pad .off{background:#8886;color:inherit}.pit .pad [aria-pressed=true],.pit .pad #notes[aria-pressed=true]{background:var(--sun);color:var(--onsun)}.pit .pad #notes[aria-pressed=false]{background:var(--mist);color:var(--ink)}.pit .tabs{box-shadow:0 0 0 2px var(--onbtn)}.pit .track{background:#8886}
 .down{text-align:center;font-size:17px;line-height:1.3}.down b{display:block;font:800 24px/1.15 var(--head);color:var(--sun)}[data-look=ink] .down b{color:#fff}
 .game{position:relative}.ready{position:fixed;inset:0;z-index:5;width:auto;max-width:none!important;margin:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--btn);color:var(--onbtn);font-size:20px;font-weight:700;text-align:center;padding:0 20px}.ready b{font:800 50px/1.05 var(--head)}.ready strong{font:800 30px/1.2 var(--head);color:var(--sun)}[data-look=ink] .ready strong{color:inherit}
+#board,#board button,.pad,.pad button,.tabs,.tabs button{touch-action:none;-webkit-touch-callout:none}
+.pad button:active,.tabs button:active{filter:brightness(1.25)}
 .lock.quake{background:var(--ink);color:var(--paper)}[data-look=ink] .lock.quake{background:#000;color:#fff}.game{overflow:hidden}
 .pop{position:fixed;transform:translate(-50%,-50%);width:auto!important;min-width:76px;padding:12px 14px;border-radius:min(var(--r),18px);border:3px solid var(--ink);font:800 40px/1 var(--head);text-align:center;pointer-events:none;z-index:5}
 #board .wait{color:var(--mut)}#board .bad{background:var(--paper);color:#B00F38;text-decoration:line-through}
@@ -172,6 +174,8 @@ const pretty = (c) => c.replace(/(\d+)$/, ' $1');
 // ---------- themes: each player picks their own ----------
 const MAX = 3;
 const SETTINGS = {
+  glow: ['Highlighting', 'Light up matching digits, and shade your row, column and box. Not on Master.'],
+  left: ['Numbers left', 'Grey out a number once all of them are placed. Easy, Medium and Hard only.'],
   prune: ['Auto-remove notes', 'When a digit goes in, clear it from the notes in that row, column and box.'],
   same: ['Highlight matching digits', 'Light up every copy of the digit you picked.'],
   lines: ['Shade row, column and box', 'In Square first, shade everything lined up with your square.'],
@@ -179,8 +183,14 @@ const SETTINGS = {
   buzz: ['Vibrate on a mistake', 'Works on phones that support it.'],
   timer: ['Show the clock', 'Your time still counts when it’s hidden.']
 };
-const GROUPS = { solo: ['Solo', ['prune', 'same', 'lines', 'timer', 'sound', 'buzz']], race: ['Race', ['same', 'lines', 'sound', 'buzz']], vs: ['VS', ['same', 'lines', 'sound', 'buzz']] };
-const on = (k, mode = S && S.mode) => store.get('set-' + mode + '-' + k) !== '0';   // each mode keeps its own
+const GROUPS = { solo: ['Solo', ['prune', 'same', 'lines', 'timer', 'sound', 'buzz']], sprint: ['Sprints', ['glow', 'left', 'sound', 'buzz']], race: ['Race', ['same', 'lines', 'sound', 'buzz']], vs: ['VS', ['same', 'lines', 'sound', 'buzz']] };
+const NO_HELP = { Expert: ['left'], Master: ['left', 'glow'] };       // what the hardest sprints never show
+const on = (k, mode = inSprint() ? 'sprint' : S && S.mode) => {       // each mode keeps its own
+  if (mode === 'sprint') { if (k === 'same' || k === 'lines') k = 'glow'; if (inSprint() && (NO_HELP[S.level] || []).includes(k)) return false; }
+  return store.get('set-' + mode + '-' + k) !== '0';
+};
+const switches = (mode, keys) => `<div class="sheet opts">${keys.map((k) => `<button role="switch" aria-checked="${on(k, mode)}" data-set="${k}" data-mode="${mode}"><span><b>${SETTINGS[k][0]}</b>${SETTINGS[k][1]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`;
+const wireSwitches = () => document.querySelectorAll('[data-set]').forEach((b) => { const { set, mode } = b.dataset; b.onclick = () => { store.set('set-' + mode + '-' + set, on(set, mode) ? '0' : ''); b.setAttribute('aria-checked', on(set, mode)); }; });
 const LOOKS = {
   classic: { name: 'Classic', dots: ['#FFC72E', '#2340E0', '#D42A63'], against: (n, vs) => (vs ? 'VS' : 'Race') + ' against ' + n, go: 'Go!', art: '' },
   dojo: { name: 'Dojo', dots: ['#FBF5E4', '#B3261E', '#23366B'], against: (n) => 'Bow to ' + n, go: 'Hajime!',
@@ -320,9 +330,10 @@ const newSolo = (level, variant = 'standard') => { const { puzzle, solution } = 
 // ---------- sprints: like chess puzzles. You land on a board that's nearly done, finish it fast, and get the next one ----------
 const SLIP_MS = 3000;                         // what a wrong digit costs
 // A run stays at one level all the way. more: squares left to fill; pace: how much time. Expert is where Jordan gets about five rounds.
+// lives: the wrong digit that ends the run; each: a fresh set for every puzzle instead of one for the whole run.
 const SPRINT_LEVELS = {
-  Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 1 }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 1 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 1 },
-  Expert: { more: 1, pace: 1.8, quakes: 2, mines: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 1 }
+  Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 1, lives: 3, each: true }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 1, lives: 3 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 1, lives: 3 },
+  Expert: { more: 1, pace: 1.8, quakes: 2, mines: 1, lives: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 1, lives: 1 }
 };
 const SPRINTS = [                             // the kinds of round: [name, size, squares left on Expert, seconds to look it over, seconds a square, extras]
   ['9x9', '9x9', 8, 8, 2.8], ['6x4', '6x4', 7, 3, 1.7], ['6x6', '6x6', 10, 4, 1.8],
@@ -332,6 +343,7 @@ const SPRINTS = [                             // the kinds of round: [name, size
 const sprintBest = (l) => +store.get('sprint-top-' + l) || +store.get('sprint-best-' + ({ Expert: 'Easy', Master: 'Medium' }[l] || '-')) || 0;     // two levels had other names at first
 const rounds = (n) => n + (n === 1 ? ' round' : ' rounds');
 const togo = () => [...S.board].filter((d) => d === '0').length;
+const livesRule = (l) => (SPRINT_LEVELS[l].lives === 1 ? 'No mistakes allowed' : SPRINT_LEVELS[l].each ? 'Three mistakes a puzzle and you’re out' : 'Three mistakes in the whole run and you’re out');
 const FASTER = 0.99;                          // every round gets 1% less time than the one before
 const inSeconds = (s) => Math.round(s) + ' seconds';
 function sprintBoard(level, size, left, look, each) {   // an easy puzzle, played until only a few squares are left
@@ -339,7 +351,7 @@ function sprintBoard(level, size, left, look, each) {   // an easy puzzle, playe
   const n = Math.min(Math.round(left * L.more), blank.length - 2), open = mix(blank).slice(0, n);
   return { puzzle, solution, open, secs: (look + n * each) * L.pace, board: [...solution].map((d, i) => (open.includes(i) ? '0' : d)).join('') };
 }
-function startSprint(level, n = 1, run = { filled: 0, slips: 0, last: -1 }) {
+function startSprint(level, n = 1, run = { filled: 0, slips: 0, misses: 0, last: -1 }) {
   let k = n - 1;                              // a 9x9, then a 6x4, then anything but the same kind twice in a row
   if (n > 2) do k = Math.floor(Math.random() * SPRINTS.length); while (k === run.last);
   const [name, size, left, look, each, extra = {}] = SPRINTS[k], { open, secs: base, ...b } = sprintBoard(level, size, left, look, each), count = extra.trap === 'holes' ? 1 : SPRINT_LEVELS[level][extra.trap] || 0, secs = (base + count * (extra.wait || 0)) * Math.pow(FASTER, n - 1);
@@ -348,7 +360,7 @@ function startSprint(level, n = 1, run = { filled: 0, slips: 0, last: -1 }) {
   playSolo({ level, variant: 'sprint', size, ...b, symbols: !!extra.symbols, sprint: { ...run, n, name, last: k, left: open.length, ms: secs * 1000, end: Infinity, trap: extra.trap, at: mix(open.slice()).slice(0, count) } });
   const card = document.createElement('div'), mine = S;
   card.className = 'ready'; card.setAttribute('role', 'status');
-  card.innerHTML = `<span>Round ${n}</span><b>${name}</b><span>${open.length} to fill</span>${note ? `<span>${note}</span>` : ''}<strong>${inSeconds(secs)}</strong>`;
+  card.innerHTML = `<span>Round ${n}</span><b>${name}</b><span>${open.length} to fill</span>${note ? `<span>${note}</span>` : ''}${n === 1 ? `<span>${livesRule(level)}</span>` : ''}<strong>${inSeconds(secs)}</strong>`;
   $('.game').append(card);
   setTimeout(() => { if (S !== mine) return; card.remove(); S.sprint.end = Date.now() + secs * 1000; tick(); }, n === 1 || note ? 2000 : 1300);
 }
@@ -356,7 +368,9 @@ function putSprint(d, i) {
   const R = S.sprint;
   if (R.end === Infinity) return;
   if (S.solution[i] !== String(d)) {
-    R.slips++; R.end -= SLIP_MS; ui.bad = { i, d }; ui.lockEnd = Date.now() + 400;
+    R.slips++;
+    if (++R.misses >= SPRINT_LEVELS[S.level].lives) { if (on('buzz') && navigator.vibrate) navigator.vibrate(300); R.out = true; return endSprint(); }
+    R.end -= SLIP_MS; ui.bad = { i, d }; ui.lockEnd = Date.now() + 400;
     popAt(i, '−3s', false);
     if (on('buzz') && navigator.vibrate) navigator.vibrate(120);
     return tick();
@@ -380,20 +394,20 @@ function sprintNext() {
   const R = S.sprint;
   if (R.up) return climbOut();
   if (on('sound')) chime('mine');
-  startSprint(S.level, R.n + 1, { filled: R.filled, slips: R.slips, last: R.last });
+  startSprint(S.level, R.n + 1, { filled: R.filled, slips: R.slips, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, last: R.last });
 }
 function sprintHole() {                       // the main clock stops while you're down there
   const R = S.sprint, up = { S, rest: Math.max(1000, R.end - Date.now()), notes: ui.notes, num: ui.num, sel: ui.sel }, { open, secs: base, ...b } = sprintBoard(S.level, '6x4', 7, 3, 1.7), secs = base * Math.pow(FASTER, R.n - 1);
   R.end = Infinity;
-  playSolo({ level: S.level, variant: 'sprint', size: '6x4', ...b, hole: true, symbols: Math.random() < 0.25, sprint: { ...R, up, left: open.length, ms: secs * 1000, end: Infinity, trap: '', at: [] } });
+  playSolo({ level: S.level, variant: 'sprint', size: '6x4', ...b, hole: true, symbols: Math.random() < 0.25, sprint: { ...R, up, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, left: open.length, ms: secs * 1000, end: Infinity, trap: '', at: [] } });
   $('.down').innerHTML = `<b>You fell in a hole!</b> ${inSeconds(secs)} to climb out.`;
   fell();
   const mine = S;
   setTimeout(() => { if (S === mine) { S.sprint.end = Date.now() + secs * 1000; tick(); } }, 900);
 }
 function climbOut() {
-  const { up, filled, slips } = S.sprint;
-  S = up.S; Object.assign(S.sprint, { filled, slips, end: Date.now() + up.rest + 500 });
+  const { up, filled, slips, misses } = S.sprint, each = SPRINT_LEVELS[S.level].each;
+  S = up.S; Object.assign(S.sprint, { filled, slips, misses: each ? S.sprint.misses : misses, end: Date.now() + up.rest + 500 });
   Object.assign(ui, { notes: up.notes, num: up.num, sel: up.sel, bad: null, lockEnd: 0, notesOn: false });
   view = ''; draw(); climbed();
   if (S.board === S.solution) sprintNext();
@@ -407,7 +421,7 @@ function endSprint() {
 }
 function sprintDone() {
   const R = S.sprint, left = togo();
-  app.innerHTML = `<section class="screen done"><h1>Time! ${R.done ? 'You cleared ' + rounds(R.done) : 'Round 1 got you'}</h1>
+  app.innerHTML = `<section class="screen done"><h1>${!R.out ? 'Time!' : SPRINT_LEVELS[S.level].lives === 1 ? 'Wrong digit!' : 'Three mistakes!'} ${R.done ? 'You cleared ' + rounds(R.done) : 'Round 1 got you'}</h1>
 <p style="font-size:19px;font-weight:700">${R.record ? (R.before ? 'New best! ' + rounds(R.before) + ' was your old one.' : `Your first ${S.level.toLowerCase()} best. Now beat it.`) : R.done === R.before && R.done ? 'That ties your best.' : R.before ? 'Your best is ' + rounds(R.before) + '.' : 'Give it another go.'}</p>
 <div class="finished" style="--w:${geo().w}" role="img" aria-label="The grid when time ran out">${[...S.board].map((d, i) => `<span class="${d === '0' ? 'none' : S.puzzle[i] === '0' ? 'top1' : 'top2'}">${d === '0' ? '' : sym(+d)}</span>`).join('')}</div>
 <div>${row('Stopped on', (R.up ? 'a hole in ' : '') + 'round ' + R.n + ', ' + R.name)}${row('Still to go', left)}${row('Digits filled', R.filled)}${row('Wrong digits', R.slips)}${row('Best ' + S.level.toLowerCase() + ' run', rounds(sprintBest(S.level)))}</div>
@@ -422,8 +436,10 @@ function sprints() {
 <h1 class="big">Sprints</h1>
 <p style="font-size:19px;font-weight:700">You land on a board that’s almost done. Finish it before the clock runs out and get the next one. How far can you go?</p>
 <div><h2 style="font-size:18px;margin-bottom:8px">Start a run</h2><div class="col">${Object.keys(SPRINT_LEVELS).map((l) => `<button class="btn white solo-level" data-run="${l}"><span>${l}</span><span>${sprintBest(l) ? 'Best ' + rounds(sprintBest(l)) : 'No run yet'}</span></button>`).join('')}</div></div>
-<div>${row('Boards', 'a new kind every round')}${row('Each round', '1% less time')}${row('Harder levels', 'more squares, less time')}${row('Wrong digit', '−' + SLIP_MS / 1000 + ' seconds')}</div></section>`;
+${switches('sprint', ['glow', 'left'])}
+<div>${row('Easy', '3 mistakes a puzzle')}${row('Medium and Hard', '3 mistakes a run')}${row('Expert and Master', 'no mistakes')}${row('Wrong digit', '−' + SLIP_MS / 1000 + ' seconds')}${row('Each round', '1% less time')}</div></section>`;
   $('#leave').onclick = () => go('kinds', { group: 'solo' });
+  wireSwitches();
   document.querySelectorAll('[data-run]').forEach((b) => { b.onclick = () => startSprint(b.dataset.run); });
 }
 function pruneNotes(i, d) {               // a digit just went in at i
@@ -438,11 +454,11 @@ function settings() {
 <button class="back" id="leave" aria-label="Back to home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <h1 class="big">Settings</h1>
 <section aria-labelledby="g-theme"><h2 class="group" id="g-theme">Theme</h2>${themeRow()}</section>
-${Object.entries(GROUPS).map(([mode, [title, keys]]) => `<section aria-labelledby="g-${mode}"><h2 class="group" id="g-${mode}">${title}</h2><div class="sheet opts">${keys.map((k) => `<button role="switch" aria-checked="${on(k, mode)}" data-set="${k}" data-mode="${mode}"><span><b>${SETTINGS[k][0]}</b>${SETTINGS[k][1]}</span><i aria-hidden="true"></i></button>`).join('')}</div></section>`).join('\n')}
+${Object.entries(GROUPS).map(([mode, [title, keys]]) => `<section aria-labelledby="g-${mode}"><h2 class="group" id="g-${mode}">${title}</h2>${switches(mode, keys)}</section>`).join('\n')}
 <p>These switches only change your own phone, never your opponent’s. Race and VS always remove notes for you, and VS always shows bonus squares.</p></section>`;
   wireThemes(settings);
   $('#leave').onclick = () => { S = null; draw(); };
-  document.querySelectorAll('[data-set]').forEach((b) => { const { set, mode } = b.dataset; b.onclick = () => { store.set('set-' + mode + '-' + set, on(set, mode) ? '0' : ''); b.setAttribute('aria-checked', on(set, mode)); }; });
+  wireSwitches();
 }
 // ---------- bonus squares: sound, signal and explanation ----------
 let audio = null;
@@ -574,7 +590,7 @@ function how() {
 ${part('The basics', '<p>Fill the grid so every row, column and 3 by 3 box has the digits 1 to 9 once each.</p><p><b>Number first:</b> pick a digit, then tap every square it goes in.</p><p><b>Square first:</b> tap a square, then pick its digit.</p><p><b>Three mistakes</b> and you lose, in every mode.</p>')}
 ${part('Master and Legend', '<p>You can’t finish these by looking for one digit at a time. You have to solve them with your <b>notes</b>.</p><p><b>Master:</b> write down what each square could be, then use pairs and triples to cross digits out. If two squares in a row can only be 4 or 7, no other square in that row can be.</p><p><b>Legend:</b> pairs won’t be enough. You also need fish, wings and chains, up to a finned or sashimi Swordfish: follow your notes from square to square to see which digit can’t work.</p>')}
 ${part('Solo', '<p>Beat your best time. You can pause, and your puzzle saves itself if you leave.</p><p><b>6x6:</b> digits 1 to 6. Boxes are three across and two down.</p><p><b>6x4:</b> six across, four down. Rows and boxes hold 1 to 6. Columns have four squares, so they just can’t repeat a digit.</p><p><b>Symboku:</b> the same rules with nine symbols in place of digits, or six on the small grids.</p>')}
-${part('Sprints', '<p>In Solo. Pick a difficulty and it stays the same for the whole run. Each round drops you onto a board that’s <b>almost finished</b>, with a few seconds to fill the rest. Harder runs leave you more squares and less time for each one, and every round gives you <b>1% less time</b> than the last. Finish it and the next round starts right away. Your score is how many rounds you clear.</p><p>The kind changes every round: 9x9, 6x6, 6x4, Symboku, Earthquake, Landmines or Watch Your Step.</p><p>Fall in a hole and the <b>main clock stops</b>. The hole has a clock of its own, and you have to climb out in time.</p><p>A wrong digit <b>costs 3 seconds</b>. There’s no pausing, and when a clock runs out your run is over.</p>')}
+${part('Sprints', '<p>In Solo. Pick a difficulty and it stays the same for the whole run. Each round drops you onto a board that’s <b>almost finished</b>, with a few seconds to fill the rest. Harder runs leave you more squares and less time for each one, and every round gives you <b>1% less time</b> than the last. Finish it and the next round starts right away. Your score is how many rounds you clear.</p><p>The kind changes every round: 9x9, 6x6, 6x4, Symboku, Earthquake, Landmines or Watch Your Step.</p><p>Fall in a hole and the <b>main clock stops</b>. The hole has a clock of its own, and you have to climb out in time.</p><p><b>Mistakes:</b> on Easy, three in one puzzle ends your run, and each puzzle starts you fresh. On Medium and Hard, it’s three for the whole run. On Expert and Master, one wrong digit ends it. Otherwise a wrong digit <b>costs 3 seconds</b>.</p><p><b>Help:</b> you can switch numbers left on or off up to Hard, and highlighting up to Expert. Master has neither.</p><p>There’s no pausing, and when a clock runs out your run is over.</p>')}
 ${part('Race', '<p>You both solve the same puzzle on your own grids. First to finish wins. A wrong digit locks your keypad for 5 seconds.</p><p><b>Pyramid:</b> five puzzles in order, 9x9, 6x6, 6x4, 6x6, then 9x9. First through all five wins.</p><p><b>Marathon:</b> three, five, seven or nine 9x9 puzzles in a row.</p><p>In both, your mistakes reset with each new puzzle.</p>')}
 ${part('VS', '<p>You share one grid, with no turns. Each square you fill is yours, and the most points wins. A wrong digit locks your keypad for 5 seconds.</p>')}
 ${part('Bonus squares in Grid Thief', bonusHelp())}
@@ -798,11 +814,10 @@ ${one && !inSprint() ? '<dialog id="rest" aria-labelledby="resth"><h2 id="resth"
   $('#keep').onclick = () => $('#end').close();
   $('#quit').onclick = () => { $('#end').close(); one ? quitSolo() : say({ t: 'end' }); };
   if (one && !inSprint()) { $('#pause').onclick = () => pause(true); $('#resume').onclick = () => pause(false); $('#rest').oncancel = (e) => { e.preventDefault(); pause(false); }; if (S.paused) { S.paused = false; pause(true); } }
-  [...$('#board').children].forEach((c, i) => { c.onclick = () => tap(i); });
-  $('#pad').onclick = (e) => { const k = e.target.closest('[data-d]'), d = k && +k.dataset.d; if (d) press(d); };
-  $('#notes').onclick = () => { if (quaking()) return; ui.notesOn = !ui.notesOn; paint(); };
+  onTouch($('#board'), (el) => tap([...$('#board').children].indexOf(el)));
+  onTouch($('#pad'), (el) => { if (el.dataset.d) return press(+el.dataset.d); if (quaking()) return; ui.notesOn = !ui.notesOn; paint(); });
   const mode = (n) => () => { ui.byNumber = n; ui.num = 0; store.set('input', n ? 'number' : 'square'); paint(); };
-  $('#byN').onclick = mode(true); $('#byS').onclick = mode(false);
+  onTouch($('#tabs'), (el) => mode(el.id === 'byN')());
   paint();
 }
 function put(d, i) {
@@ -818,7 +833,21 @@ function tap(i) {
   if (ui.byNumber) { if (S.board[i] !== '0') ui.num = +S.board[i]; else if (ui.num) put(ui.num, i); }
   if (view === 'play') paint();
 }
-function press(d) { if (quaking()) return; if (ui.byNumber) ui.num = ui.num === d ? 0 : d; else put(d, ui.sel); if (view === 'play') paint(); }
+// Counts a press the moment a finger lands, instead of waiting for a clean lift. A sliding finger, or the next finger landing
+// before the last one is up, still counts. A press in a gap goes to the closest button.
+function onTouch(box, act) {
+  let last = 0;
+  const nearest = (e) => {
+    const hit = e.target.closest('button');
+    if (hit && box.contains(hit)) return hit;
+    const far = (b) => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); };
+    return [...box.querySelectorAll('button')].sort((a, b) => far(a) - far(b))[0];
+  };
+  box.onpointerdown = (e) => { if (e.button) return; last = Date.now(); const el = nearest(e); if (el) act(el); };
+  box.onclick = (e) => { const el = e.target.closest('button'); if (el && Date.now() - last > 1000) act(el); };     // keyboards and screen readers
+  box.oncontextmenu = (e) => e.preventDefault();
+}
+function press(d) { if (quaking()) return; if (ui.byNumber) ui.num = d; else put(d, ui.sel); if (view === 'play') paint(); }
 function paint() {
   const vs = S.mode === 'vs', B = S.board, G = geo(), shown = ui.byNumber ? ui.num : +B[ui.sel], shake = quaking(), locked = Date.now() < ui.lockEnd || shake, trap = !!S.trap;
   $('#board').classList.toggle('shake', shake);
@@ -844,11 +873,11 @@ function paint() {
   });
   document.querySelectorAll('[data-d]').forEach((k) => {
     const d = +k.dataset.d, full = [...B].filter((x) => +x === d).length === G.h;
-    k.className = full || locked ? 'off' : ''; k.setAttribute('aria-pressed', ui.byNumber && ui.num === d);
+    k.className = (full && (!inSprint() || on('left'))) || locked ? 'off' : ''; k.setAttribute('aria-pressed', ui.byNumber && ui.num === d);
   });
   $('#notes').setAttribute('aria-pressed', ui.notesOn);
   $('#byN').setAttribute('aria-pressed', ui.byNumber); $('#byS').setAttribute('aria-pressed', !ui.byNumber);
-  if (isSolo()) { const p = inSprint() ? Math.max(0, Math.round((1 - togo() / S.sprint.left) * 100)) : percent(S); $('#s0').textContent = p + '%'; $('#t0').style.width = p + '%'; $('#miss').innerHTML = inSprint() ? togo() + ' to go' : 'Mistakes ' + pips(S.mistakes); return tick(); }
+  if (isSolo()) { const p = inSprint() ? Math.max(0, Math.round((1 - togo() / S.sprint.left) * 100)) : percent(S); $('#s0').textContent = p + '%'; $('#t0').style.width = p + '%'; $('#miss').innerHTML = inSprint() ? togo() + ' to go ' + (SPRINT_LEVELS[S.level].lives === MAX ? pips(S.sprint.misses) : '') : 'Mistakes ' + pips(S.mistakes); return tick(); }
   const me = S.players[S.me], r = rival(), N = S.news;
   [me, r].forEach((p, k) => { $('#s' + k).textContent = vs ? p.score : p.percent + '%'; if (!vs) $('#t' + k).style.width = p.percent + '%'; $('#m' + k).innerHTML = pips(p.mistakes); });
   if ($('#step')) { $('#step').textContent = `Puzzle ${S.stage + 1} of ${S.stages}${S.variant === 'pyramid' ? ', ' + S.size : ''}`; $('#rstep').textContent = `${r.name} is on ${Math.min(r.stage + 1, S.stages)}`; }
