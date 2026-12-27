@@ -34,8 +34,18 @@ One player taps Race or VS and sends the invite link or reads out the code. The 
 
 ## Change the rules
 
-In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `ROBOT` is how many seconds the robot takes per square, `BLITZ_MS` is how long Blitz lasts, `QUAKE` sets the Earthquake hazards and multipliers, `CLUES` sets how many digits each difficulty starts with (also in `index.html` for Solo), and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
+In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `THINK` is how long the robot takes to spot each kind of step, `FIT` tunes that for each difficulty, `ROBOT` makes the other speeds slower or quicker, `BLITZ_MS` is how long Blitz lasts, `TRAPS` sets the hazards and multipliers in Earthquake, Watch Your Step and Landmines, `CLUES` and `RULES` in `engine.js` set how many digits and which solving techniques each difficulty may need, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
 
 ## Run it on a computer
 
 `npm install`, then `npm start`, then open http://localhost:3000
+
+New in 3.2: Watch Your Step and Landmines, in both Race and VS. In VS, some holes pay 5x and a landmine costs 1 point.
+
+New in 3.2.3: the robot thinks longer on harder puzzles, has an Insane speed, and the difficulty you pick for Race and VS is now used (it was always Medium before).
+
+New in 3.3: Master and Legend, which can't be solved without notes. Medium and up now come from `BANK`, a set of puzzles sorted by the solving skill they need and reshuffled every time.
+
+New in 3.4: `engine.js` makes a fresh puzzle every time and sorts it by the techniques it needs. The robot now solves the puzzle step by step and stalls on hard steps. Solo has Sprints. Upload `engine.js` along with the other files.
+
+New in 3.4.1: Sprints have five difficulties, set by `SPRINT_LEVELS` in `index.html`.
