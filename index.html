@@ -42,6 +42,10 @@ button:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid currentColor;font-size:17px}
 .row:first-child{border-top-width:2px}.row b{font-weight:800;text-align:right}
 .field{height:54px;width:100%;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);padding:0 16px;font-size:18px;font-weight:700}
+.login{justify-content:center;gap:22px}.login .hero{margin-bottom:6px}[data-look=classic] .login .hero h1{font-size:clamp(52px,17vw,72px);line-height:.98}
+body:has(.login){min-height:100%}[data-look]:not([data-look=classic]) .login{justify-content:flex-start}[data-look]:not([data-look=classic]) .login .hero{height:34svh}
+.login label{font-size:18px;font-weight:700;margin-bottom:-6px}.or{display:flex;align-items:center;gap:14px;font-weight:700}.or::before,.or::after{content:'';flex:1;border-top:2px solid currentColor}
+.who{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}.who b{overflow-wrap:anywhere}
 .err{background:#fff;color:#8E0B2C;border-radius:12px;padding:10px 14px}
 .big{font:800 48px/1 var(--head)}[data-look=ink] .big,[data-look=street] .big{font-weight:400}.solo-level{justify-content:space-between}
 .finished{display:grid;grid-template-columns:repeat(var(--w),1fr);gap:3px;width:min(100%,38svh);margin:auto}.finished span{aspect-ratio:1;display:grid;place-items:center;border-radius:min(var(--r),5px);font:800 min(2.1svh,18px)/1 var(--num)}
@@ -243,6 +247,7 @@ function hear(m) {
   if (m.t !== 'state') return;
   const same = S && S.game === m.game, moved = same && S.stage !== m.stage && m.phase === 'play', was = same && !moved ? S.board : null;
   S = m; at = Date.now(); error = '';
+  who = who || m.players[m.me].name;            // back in a match after a reload: no need to sign in again
   if (ui.game !== m.game || moved) Object.assign(ui, { game: m.game, num: 0, sel: Math.floor((m.board || '').length / 2), notesOn: false, notes: {}, wait: {}, worth: {}, bad: null, lockEnd: 0 });
   if (was && m.board) for (let i = 0; i < was.length; i++) if (was[i] === '0' && m.board[i] !== '0') pruneNotes(i, m.board[i]);
   if (m.lock) ui.lockEnd = at + m.lock;
@@ -263,12 +268,12 @@ function leave(home) {                      // back to the page you came from, o
 }
 // The phone's own back button does the same as the arrow on the page.
 let guarded = false;
-const guard = () => { if (view === 'home' || guarded) return; try { history.pushState({ grid: 1 }, ''); guarded = true; } catch {} };
+const guard = () => { if (view === 'home' || view === 'login' || guarded) return; try { history.pushState({ grid: 1 }, ''); guarded = true; } catch {} };
 function goBack() {
   const open = $('dialog[open]');
   if (open) { if (open.id === 'rest') pause(false); else open.close(); }
   else if (view === 'done') { if (isSolo()) go('solo', { variant: S.variant }); else leave(); }
-  else if (view !== 'home' && view !== 'count' && $('#leave')) $('#leave').click();
+  else if (view !== 'home' && view !== 'login' && view !== 'count' && $('#leave')) $('#leave').click();
 }
 addEventListener('popstate', () => { guarded = false; goBack(); guard(); });
 
@@ -320,6 +325,9 @@ function makePuzzle(level, size = '9x9') {
   return best;
 }
 
+// The app opens on a start page. Without a username you are simply Player.
+let who = '';
+const myName = () => who || 'Player';
 const isSolo = () => !!S && S.mode === 'solo';
 const slot = (id) => (!id || id === 'standard' ? 'solo' : 'solo-' + id);      // every variant keeps its own saved puzzle and best times
 const saved = (id = 'standard') => { try { const g = JSON.parse(store.get(slot(id))), n = GEO[sizeOf(id)].all.length; return g && g.board.length === n && g.solution.length === n && LEVELS.includes(g.level) ? g : null; } catch { return null; } };
@@ -540,7 +548,7 @@ function kinds() {
   $('#leave').onclick = () => { S = null; draw(); };
   document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => {
     const id = b.dataset.kind;
-    if (group !== 'solo') return ask({ t: 'create', mode: group, variant: id, name: store.get('name') });
+    if (group !== 'solo') return ask({ t: 'create', mode: group, variant: id, name: myName() });
     if (id === 'symboku') go('sizes'); else go('solo', { variant: id });
   }; });
 }
@@ -587,17 +595,25 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 const rival = () => S.players[1 - S.me];
 const row = (a, b) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
 function draw() {
-  const next = !S ? 'home' : S.phase;
-  if (next !== view) { view = next; scrollTo(0, 0); ({ home, lobby, count, play, done, solo, settings, how, kinds, sizes })[view](); keepAwake(); guard(); }
+  const next = !S ? (who ? 'home' : 'login') : S.phase;
+  if (next !== view) { view = next; scrollTo(0, 0); ({ login, home, lobby, count, play, done, solo, settings, how, kinds, sizes })[view](); keepAwake(); guard(); }
   else if (view === 'home') { const e = $('#err'); e.textContent = error; e.hidden = !error; }
   else if (view === 'play') paint();
   else if (view !== 'count') ({ lobby, done })[view]();
+}
+function login() {
+  app.innerHTML = `<section class="screen login">${hero('Grid Thief')}
+<form class="col" id="enter"><label for="name">Username</label><input class="field" id="name" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(store.get('name'))}"><button class="btn ink">Continue</button></form>
+<div class="or"><span>or</span></div>
+<button class="btn line" id="anon">Play anonymously</button></section>`;
+  $('#enter').onsubmit = (e) => { e.preventDefault(); const n = $('#name').value.trim(); store.set('name', n); who = n || 'Player'; draw(); };
+  $('#anon').onclick = () => { who = 'Player'; draw(); };
 }
 function home() {
   app.innerHTML = `<section class="screen">
 ${hero('Grid Thief')}
 <p class="err" id="err" role="alert" ${error ? '' : 'hidden'}>${esc(error)}</p>
-<div><label for="name">Your name</label><input class="field" id="name" maxlength="14" autocomplete="nickname" value="${esc(store.get('name'))}" style="margin-top:4px"></div>
+<p class="who"><span>Playing as <b>${esc(myName())}</b></span><button class="link" id="change">Change</button></p>
 <div class="col" ${invite ? 'style="order:1"' : ''}>
 <button class="pick sheet" id="solo"><span><strong>Solo</strong>${'Just you against your best time.'}</span><span class="art" aria-hidden="true">${ART.one()}</span></button>
 <button class="pick white" id="race"><span><strong>Race</strong>A grid each. First to finish wins.</span><span class="art" aria-hidden="true">${ART.duel()}</span></button>
@@ -607,13 +623,13 @@ ${hero('Grid Thief')}
 <input class="field" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KITE 42" value="${esc(invite)}"><button class="btn blue">Join</button></div></form>
 <div class="two" style="order:2"><button class="btn line" id="how">How to play</button><button class="btn line" id="settings">Game settings</button></div>
 </section>`;
-  const name = () => { const n = $('#name').value.trim(); store.set('name', n); if (!n) { error = 'Add your name first, so your friend knows it’s you.'; draw(); $('#name').focus(); } return n; };
-  $('#how').onclick = () => { store.set('name', $('#name').value.trim()); S = { mode: 'solo', phase: 'how' }; draw(); };
-  $('#settings').onclick = () => { store.set('name', $('#name').value.trim()); S = { mode: 'solo', phase: 'settings' }; draw(); };
-  $('#solo').onclick = () => { store.set('name', $('#name').value.trim()); go('kinds', { group: 'solo' }); };
-  $('#race').onclick = () => { const n = name(); if (n) go('kinds', { group: 'race' }); };
-  $('#vs').onclick = () => { const n = name(); if (n) go('kinds', { group: 'vs' }); };
-  $('#join').onsubmit = (e) => { e.preventDefault(); const n = name(); if (n) ask({ t: 'join', code: $('#code').value, name: n }); };
+  $('#change').onclick = () => { who = ''; draw(); };
+  $('#how').onclick = () => { S = { mode: 'solo', phase: 'how' }; draw(); };
+  $('#settings').onclick = () => { S = { mode: 'solo', phase: 'settings' }; draw(); };
+  $('#solo').onclick = () => { go('kinds', { group: 'solo' }); };
+  $('#race').onclick = () => { go('kinds', { group: 'race' }); };
+  $('#vs').onclick = () => { go('kinds', { group: 'vs' }); };
+  $('#join').onsubmit = (e) => { e.preventDefault(); ask({ t: 'join', code: $('#code').value, name: myName() }); };
 }
 function lobby() {
   if ($('#bonus') && $('#bonus').open) return;      // don't close the explanation when the lobby updates
@@ -623,7 +639,7 @@ function lobby() {
 ${bot ? `<h1 class="code" style="font-size:clamp(40px,13vw,64px)">${name}</h1>` : `<h1 style="font-size:18px;font-weight:700">${name} code</h1><div class="code">${esc(pretty(S.code))}</div>`}
 <button class="btn white" id="share" ${full ? 'hidden' : ''}>Send invite link</button>${host && !full ? '<button class="btn line" id="robot">Play a robot instead</button>' : ''}</section>
 <section class="screen sheet">
-<div>${[0, 1].map((i) => { const p = S.players[i]; return `<div style="display:flex;align-items:center;gap:12px;height:54px;font-size:18px;font-weight:700"><span class="disc ${p ? (i === S.me ? 'p0' : 'p1') : 'px'}" aria-hidden="true">${p ? esc([...p.name][0].toUpperCase()) : '?'}</span><span style="flex:1">${p ? esc(p.name) + (i === S.me ? ' (you)' : '') : 'Waiting for your friend'}</span>${p && p.bot ? '<button id="norobot" class="link">Remove</button>' : `<span style="font-size:16px">${p ? (p.online ? 'Here' : 'Offline') : ''}</span>`}</div>`; }).join('')}</div>
+<div>${[0, 1].map((i) => { const p = S.players[i]; return `<div style="display:flex;align-items:center;gap:12px;height:54px;font-size:18px;font-weight:700"><span class="disc ${p ? (i === S.me ? 'p0' : 'p1') : 'px'}" aria-hidden="true">${p ? esc([...p.name][0].toUpperCase()) : '?'}</span><span style="flex:1;overflow-wrap:anywhere;line-height:1.2">${p ? esc(p.name) + (i === S.me ? ' (you)' : '') : 'Waiting for your friend'}</span>${p && p.bot ? '<button id="norobot" class="link">Remove</button>' : `<span style="font-size:16px">${p ? (p.online ? 'Here' : 'Offline') : ''}</span>`}</div>`; }).join('')}</div>
 ${bot ? `<div class="col"><h2 style="font-size:16px">Robot speed</h2><div class="levels three">${['Slow', 'Normal', 'Fast'].map((v) => `<button data-speed="${v}" aria-pressed="${v === S.speed}">${v}</button>`).join('')}</div></div>` : ''}
 ${long ? `<div class="col"><h2 style="font-size:16px">Puzzles in a row</h2><div class="levels">${[3, 5, 7, 9].map((n) => `<button data-laps="${n}" aria-pressed="${n === S.laps}" ${host ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>` : ''}${pyr ? `<div><h2 style="font-size:16px;margin-bottom:10px">Five puzzles in this order</h2><div class="steps">${['9x9', '6x6', '6x4', '6x6', '9x9'].map((z) => `<span>${mini(() => tint.g, +z[0], +z[2])}${z}</span>`).join('')}</div></div>` : ''}
 <div class="col"><h2 style="font-size:16px">${bot ? 'Puzzle difficulty' : 'Difficulty'}${host ? '' : ', picked by ' + esc(S.players[0].name)}</h2><div class="levels">${LEVELS.map((l) => `<button data-l="${l}" aria-pressed="${l === S.level}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
