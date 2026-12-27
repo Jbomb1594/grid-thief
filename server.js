@@ -16,10 +16,30 @@ const MAX_ROOMS = 1000;
 // The robot solves the puzzle for real, one step at a time, and takes as long over each step as a person would.
 // Scanning is slower the fewer squares can be filled; a digit hiding in a row or column is harder to spot than one in a box; and
 // every trick (a pair, a wing, a fish) costs time to find, more for the harder ones. Fitted to Jordan's own times.
-const THINK = { base: 2, look: 0.45, power: 1.2, line: 4, naked: 8, trick: 8, most: 40 };       // seconds
-const FIT = { Easy: 1.05, Medium: 0.81, Hard: 1.39, Expert: 1.4, Master: 1.4, Legend: 1.4 };         // fine tuning, so Fast is neck and neck with him
-const ROBOT = { Slow: 1.7, Normal: 1.3, Fast: 1, Insane: 0.7 };
+const THINK = { base: 2.7, look: 0.36, power: 1.2, line: 4, naked: 8, trick: 8, most: 40 };     // seconds
+const FIT = { Easy: 0.9, Medium: 0.78, Hard: 1.46, Expert: 1.53, Master: 1.53, Legend: 1.53 };                   // fine tuning, so Fast is an even match for him
+const DELAY = 2;                                       // the one dial for every robot at once: 2 is half speed, 1 is full speed
+const ROBOT = { Slow: 1.9, Normal: 1.45, Fast: 1, Insane: 0.68 };
 const INSANE_HARD = 0.58;                              // Insane past Easy, where his times vary more: quicker than his best
+const QUICKEST = { Slow: 3.5, Normal: 2.7, Fast: 1.9, Insane: 1.1 };      // seconds: nobody places digits faster than this, however easy
+const STEAL = { Slow: 25, Normal: 40, Fast: 55, Insane: 70 };             // how often it goes for a bonus square, in 100
+// Sharing a grid, or racing with traps, changes the pace. One number for each mode and difficulty, so Fast is a close game everywhere.
+const TUNE = {                                        // Master and Legend use Expert's
+  vs: {
+    thief: { Easy: 0.8, Medium: 0.88, Hard: 1.19, Expert: 1.47 },
+    heist: { Easy: 0.96, Medium: 1.1, Hard: 1.56, Expert: 2.36 },
+    blitz: { Easy: 0.78, Medium: 0.89, Hard: 0.95, Expert: 0.9 },
+    quake: { Easy: 1.47, Medium: 1.27, Hard: 1.17, Expert: 1.36 },
+    holes: { Easy: 1.22, Medium: 1.29, Hard: 1.44, Expert: 2.02 },
+    mines: { Easy: 1.15, Medium: 1.15, Hard: 1.19, Expert: 1.41 }
+  },
+  race: {
+    holes: { Easy: 1.02, Medium: 1.09, Hard: 1.37, Expert: 1.62 },
+    mines: { Easy: 1.02, Medium: 1.01, Hard: 1.21, Expert: 1.12 }
+  }
+};
+const SHARED = { Slow: 1.2, Normal: 1.2, Fast: 1, Insane: 0.8 };           // on a grid you share, your digits help it along
+const tuned = (room) => { const t = (TUNE[room.mode] || {})[room.variant] || {}; return (t[room.level] || t.Expert || 1) * (room.mode === 'vs' ? SHARED[room.speed] : 1); };
 const robotPace = (speed, level) => FIT[level] * (speed === 'Insane' && level !== 'Easy' ? INSANE_HARD : ROBOT[speed]);
 const ROBOT_SCALE = +(process.env.ROBOT_SCALE || 1);
 const VARIANTS = { race: ['standard', 'pyramid', 'marathon', 'holes', 'mines'], vs: ['thief', 'heist', 'blitz', 'quake', 'holes', 'mines'] };
@@ -145,7 +165,7 @@ function robotPlan(room) {
     const haul = (k) => loot(room, 1, LINES.filter((l) => l.at.includes(k) && l.at.every((x) => x === k || board[x]))).length, best = Math.max(0, ...steals.map(haul));
     steals.splice(0, steals.length, ...steals.filter((k) => haul(k) === best));
   }
-  if (steals.length && crypto.randomInt(100) < 55) return { i: pick(steals), here, seconds: THINK.base + 1 };
+  if (steals.length && crypto.randomInt(100) < STEAL[room.speed]) return { i: pick(steals), here, seconds: THINK.base + 1.5 };
   const mind = mindOf(here).slice(), m = nextMove(board, mind, G);
   if (m) return { i: m.i, here, mind, seconds: thinkTime(m), stuck: m.tricks.length > 0 };
   return { i: pick(open), here, seconds: THINK.most, stuck: true };
@@ -156,7 +176,8 @@ function robotNext(room, kept = 0) {
   if (room.phase !== 'play' || !room.players[1].bot) return;
   const bot = room.players[1], plan = robotPlan(room), now = Date.now();
   if (!plan) return;
-  const ms = plan.seconds * robotPace(room.speed, room.level) * (750 + crypto.randomInt(500)) * ROBOT_SCALE;
+  const shared = tuned(room);
+  const ms = Math.max(plan.seconds * robotPace(room.speed, room.level) * shared, QUICKEST[room.speed] * shared) * DELAY * (750 + crypto.randomInt(500)) * ROBOT_SCALE;
   room.plan = Object.assign(plan, { from: now - kept });
   room.robot = setTimeout(() => { robotMove(room); robotNext(room); }, Math.max(ROBOT_SCALE * 700, ms - kept) + Math.max(0, (bot.quakeUntil || 0) - now, (bot.lockUntil || 0) - now));
 }
@@ -220,7 +241,7 @@ function place(room, me, i, d, stage) {
     return tell(room);
   }
   board[i] = d;
-  if (me === 0 && room.mode === 'vs' && !p.hole && room.players[1].bot && room.plan && (room.plan.stuck || room.plan.i === i)) setTimeout(() => robotNext(room, Date.now() - room.plan.from));   // your digit may have helped it
+  if (me === 0 && room.mode === 'vs' && !p.hole && room.players[1].bot && room.plan && (room.plan.stuck || room.plan.i === i)) setTimeout(() => robotNext(room, room.plan.i === i ? 0 : Date.now() - room.plan.from));   // you took its square, so it looks again; or your digit unstuck it
   if (p.hole) {                                       // squares down here don't score
     if (board.every(Boolean)) p.hole = null;
     return tell(room);

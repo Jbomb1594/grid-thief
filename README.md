@@ -34,7 +34,7 @@ One player taps Race or VS and sends the invite link or reads out the code. The 
 
 ## Change the rules
 
-In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `THINK` is how long the robot takes to spot each kind of step, `FIT` tunes that for each difficulty, `ROBOT` makes the other speeds slower or quicker, `BLITZ_MS` is how long Blitz lasts, `TRAPS` sets the hazards and multipliers in Earthquake, Watch Your Step and Landmines, `CLUES` and `RULES` in `engine.js` set how many digits and which solving techniques each difficulty may need, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
+In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `THINK` is how long the robot takes to spot each kind of step, `FIT` tunes that for each difficulty, `DELAY` slows every robot at once (2 is half speed), `ROBOT` makes the other speeds slower or quicker, `TUNE` balances it for each mode and difficulty, `BLITZ_MS` is how long Blitz lasts, `TRAPS` sets the hazards and multipliers in Earthquake, Watch Your Step and Landmines, `CLUES` and `RULES` in `engine.js` set how many digits and which solving techniques each difficulty may need, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
 
 ## Run it on a computer
 
