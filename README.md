@@ -1,6 +1,6 @@
 # Grid Thief
 
-Live two-player sudoku for Android phones. **Race**: a grid each, first to finish wins. **VS**: one shared grid, most points wins.
+Sudoku for phones. **Solo**: beat your best time, on your own. Live two-player games: **Race**: a grid each, first to finish wins. **VS**: one shared grid, most points wins.
 
 ## Put it online (free, about 15 minutes, works from a phone)
 
@@ -20,7 +20,7 @@ Open the address in Chrome, tap the three-dot menu, then "Add to Home screen". I
 
 ## Play
 
-One player taps Race or VS and sends the invite link or reads out the code. The other enters the code and taps Join. The player who made the match picks the difficulty and starts it.
+One player taps Race or VS and sends the invite link or reads out the code. The other enters the code and taps Join. The player who made the match picks the difficulty and starts it. No friend around? Tap "Play a robot instead" and pick its speed.
 
 ## Good to know
 
@@ -30,7 +30,7 @@ One player taps Race or VS and sends the invite link or reads out the code. The 
 
 ## Change the rules
 
-In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `CLUES` sets how many digits each difficulty starts with, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
+In `server.js`, near the top: `LOCK_MS` is the lock after a wrong digit, `MAX_MISTAKES` is how many wrong digits lose the game (change `MAX` in `index.html` to match), `ROBOT` is how many seconds the robot takes per square, `CLUES` sets how many digits each difficulty starts with, and `LINE_POINTS` is the row, column and box bonus. If you change the bonus, change `BONUS` in `index.html` to match.
 
 ## Run it on a computer
 

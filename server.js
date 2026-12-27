@@ -9,9 +9,12 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const LOCK_MS = +(process.env.LOCK_MS || 5000);       // keypad lock after a wrong digit
 const COUNTDOWN_MS = +(process.env.COUNTDOWN_MS || 3500);
+const MAX_MISTAKES = 3;                               // this many wrong digits and you lose
 const LINE_POINTS = 3;                                // bonus for finishing a row, column or box
 const IDLE_MS = 10 * 60 * 1000;                       // forget a match nobody is connected to
 const MAX_ROOMS = 1000;
+const ROBOT = { Slow: 16, Normal: 10, Fast: 6 };        // robot: average seconds per square
+const ROBOT_SCALE = +(process.env.ROBOT_SCALE || 1);
 const CLUES = { Easy: 42, Medium: 34, Hard: 29, Expert: 25 };
 
 // ---------- sudoku ----------
@@ -100,9 +103,9 @@ function snapshot(room, me) {
     puzzle: dealt ? room.puzzle.join('') : null,
     board: dealt ? (room.mode === 'vs' ? room.board : p.board).join('') : null,
     own: dealt && room.mode === 'vs' ? room.own.join('') : null,
-    news: room.news, winner: room.winner, left: !!room.left, forfeit: !!room.forfeit,
+    speed: room.speed, news: room.news, winner: room.winner, left: !!room.left, forfeit: !!room.forfeit, out: room.out,
     players: room.players.map((q) => ({
-      name: q.name, online: !!q.ws, wins: q.wins, again: q.again, score: q.score || 0, squares: q.squares || 0, lines: q.lines || 0,
+      name: q.name, bot: !!q.bot, online: q.bot || !!q.ws, wins: q.wins, again: q.again, score: q.score || 0, mistakes: q.mistakes || 0, squares: q.squares || 0, lines: q.lines || 0,
       percent: room.toFill ? Math.floor(((q.squares || 0) / room.toFill) * 100) : 0
     }))
   };
@@ -114,16 +117,35 @@ function deal(room) {
   const { puzzle, solution } = makePuzzle(room.level);
   Object.assign(room, {
     puzzle, solution, board: puzzle.slice(), own: Array(81).fill(0), toFill: puzzle.filter((d) => !d).length,
-    phase: 'count', startAt: Date.now() + COUNTDOWN_MS, endAt: null, winner: null, left: false, forfeit: false, news: null, game: room.game + 1
+    phase: 'count', startAt: Date.now() + COUNTDOWN_MS, endAt: null, winner: null, left: false, forfeit: false, out: -1, news: null, game: room.game + 1
   });
-  for (const p of room.players) Object.assign(p, { board: puzzle.slice(), score: 0, squares: 0, lines: 0, lockUntil: 0, again: false });
-  room.timer = setTimeout(() => { room.phase = 'play'; tell(room); }, COUNTDOWN_MS);
+  for (const p of room.players) Object.assign(p, { board: puzzle.slice(), score: 0, mistakes: 0, squares: 0, lines: 0, lockUntil: 0, again: !!p.bot });
+  room.timer = setTimeout(() => { room.phase = 'play'; tell(room); robotNext(room); }, COUNTDOWN_MS);
   tell(room);
 }
 function finish(room, winner) {
-  clearTimeout(room.timer);
+  clearTimeout(room.timer); clearTimeout(room.robot);
   room.phase = 'done'; room.winner = winner; room.endAt = Date.now();
   if (winner >= 0) room.players[winner].wins++;
+}
+
+// ---------- robot ----------
+function robotNext(room) {
+  clearTimeout(room.robot);
+  if (room.phase !== 'play' || !room.players[1].bot) return;
+  room.robot = setTimeout(() => { robotMove(room); robotNext(room); }, ROBOT[room.speed] * ROBOT_SCALE * (600 + crypto.randomInt(800)));
+}
+function robotMove(room) {
+  if (room.phase !== 'play' || !room.players[0].ws) return;      // it waits while you are disconnected
+  const vs = room.mode === 'vs', board = vs ? room.board : room.players[1].board;
+  const pick = (a) => a[crypto.randomInt(a.length)];
+  const open = [...board.keys()].filter((i) => !board[i]);
+  const options = (i) => { const seen = new Set(LINES.filter((l) => l.at.includes(i)).flatMap((l) => l.at.map((k) => board[k]))); return 9 - [...seen].filter(Boolean).length; };
+  const steals = vs ? open.filter((i) => LINES.some((l) => l.at.includes(i) && l.at.every((k) => k === i || board[k]))) : [];
+  const fewest = Math.min(...open.map(options));
+  const i = steals.length && crypto.randomInt(100) < 55 ? pick(steals) : pick(open.filter((k) => options(k) === fewest));
+  const right = room.solution[i];
+  place(room, 1, i, room.players[1].mistakes < MAX_MISTAKES - 1 && crypto.randomInt(100) < 3 ? (right % 9) + 1 : right);   // now and then it slips
 }
 
 function place(room, me, i, d) {
@@ -133,7 +155,9 @@ function place(room, me, i, d) {
   if (Date.now() < (p.lockUntil || 0) || board[i]) return send(p.ws, snapshot(room, me));
   if (room.solution[i] !== d) {
     p.lockUntil = Date.now() + LOCK_MS;
-    return send(p.ws, { t: 'wrong', i, d, lock: LOCK_MS });
+    send(p.ws, { t: 'wrong', i, d, lock: LOCK_MS });
+    if (++p.mistakes >= MAX_MISTAKES) { room.out = me; finish(room, 1 - me); }
+    return tell(room);
   }
   board[i] = d;
   p.squares++;
@@ -160,7 +184,7 @@ function drop(room, me) {   // the player chose to leave
   close(room, me);
 }
 function close(room, leaver) {
-  clearTimeout(room.timer);
+  clearTimeout(room.timer); clearTimeout(room.robot);
   room.left = true;
   tell(room);
   const other = room.players[1 - leaver];
@@ -171,7 +195,7 @@ function close(room, leaver) {
 setInterval(() => {
   for (const [code, room] of rooms) {
     if (room.players.some((p) => p.ws)) room.touched = Date.now();
-    else if (Date.now() - room.touched > IDLE_MS) { clearTimeout(room.timer); rooms.delete(code); }
+    else if (Date.now() - room.touched > IDLE_MS) { clearTimeout(room.timer); clearTimeout(room.robot); rooms.delete(code); }
   }
 }, 30000).unref();
 
@@ -206,7 +230,7 @@ wss.on('connection', (ws) => {
     if (me < 0) {
       if (m.t === 'create') {
         if (rooms.size >= MAX_ROOMS) return no('The server is full. Try again in a few minutes.');
-        const r = { code: newCode(), mode: m.mode === 'vs' ? 'vs' : 'race', level: 'Medium', phase: 'lobby', game: 0, players: [newPlayer(m.name, ws)], touched: Date.now() };
+        const r = { code: newCode(), mode: m.mode === 'vs' ? 'vs' : 'race', level: 'Medium', speed: 'Normal', phase: 'lobby', game: 0, players: [newPlayer(m.name, ws)], touched: Date.now() };
         rooms.set(r.code, r);
         return sit(r, 0);
       }
@@ -214,7 +238,7 @@ wss.on('connection', (ws) => {
       if (m.t === 'join') {
         if (misses >= 20) return no('Too many tries. Reopen the app and check the code.');
         if (!r) { misses++; return no('No match has that code. Check it with your friend.'); }
-        if (r.players.length > 1) return no('That match already has two players.');
+        if (r.players.length > 1) return no(r.players[1].bot ? 'That match is against a robot. Ask your friend for a new code.' : 'That match already has two players.');
         r.players.push(newPlayer(m.name, ws));
         return sit(r, 1);
       }
@@ -232,6 +256,11 @@ wss.on('connection', (ws) => {
     if (m.t === 'place') place(room, me, m.i, m.d);
     else if (m.t === 'end' && room.phase === 'play') { room.forfeit = true; finish(room, 1 - me); tell(room); }   // give up, but stay for a rematch
     else if (m.t === 'level' && me === 0 && room.phase === 'lobby' && Object.hasOwn(CLUES, m.level)) { room.level = m.level; tell(room); }
+    else if (m.t === 'robot' && me === 0 && room.phase === 'lobby') {
+      if (m.on && room.players.length === 1) room.players.push({ ...newPlayer('Robot', null), bot: true });
+      else if (!m.on && room.players[1] && room.players[1].bot) room.players.pop();
+      tell(room);
+    } else if (m.t === 'speed' && me === 0 && room.phase === 'lobby' && Object.hasOwn(ROBOT, m.speed)) { room.speed = m.speed; tell(room); }
     else if (m.t === 'start' && me === 0 && room.phase === 'lobby' && room.players.length === 2) deal(room);
     else if (m.t === 'again' && room.phase === 'done' && !room.left) {
       room.players[me].again = true;
