@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en" data-look="classic">
+<html lang="en" data-look="classic" translate="no">
 <head>
 <meta charset="utf-8">
 <title>Grid Thief</title>
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFC72E">
 <link rel="manifest" href="manifest.json">
@@ -16,7 +17,7 @@
 [data-look=clock]{--ground:#0E4A47;--onground:#F8F1DD;--paper:#FBF7EA;--ink:#0B2E2D;--btn:#0B2E2D;--onbtn:#F8F1DD;--go:#D9A441;--ongo:#0B2E2D;--sun:#E3B04B;--onsun:#0B2E2D;--me:#0E6660;--ri:#9A3324;--mist:#E9E5D3;--mut:#51615C;--rule:#C9C8B4;--given:#0B2E2D;--mebg:#C5E2DB;--metx:#0A504B;--ribg:#F1CFC3;--ritx:#842616;--prize:#F7E4B0;--end:#0E4A47;--onend:#F8F1DD;--lose:#0B2E2D;--onlose:#F8F1DD;--gap:#DAD8C4;--r:27px;--head:'Josefin Sans',Futura,sans-serif;--text:'Josefin Sans',Futura,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{font:600 16px/1.4 var(--text);color:var(--onground);background:var(--ground);overscroll-behavior:none}
+body{font:600 16px/1.4 var(--text);color:var(--onground);background:var(--ground);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
 h1,h2,p{margin:0}
 button,input{font:inherit;color:inherit}
 button{border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -169,7 +170,7 @@ const near = (a, b) => a === b || geo().peers[a].includes(b);
 const LINES = [];
 for (let n = 0; n < 9; n++) for (const f of [(i) => Math.floor(i / 9), (i) => i % 9, boxOf]) LINES.push([...Array(81).keys()].filter((i) => f(i) === n));
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const pretty = (c) => c.replace(/(\d+)$/, ' $1');
+const pretty = (code) => String(code || '');
 
 // ---------- themes: each player picks their own ----------
 const MAX = 3;
@@ -750,7 +751,7 @@ ${hero('Grid Thief')}
 <button class="pick ink" id="vs"><span><strong>VS</strong>One grid. Most points wins.</span><span class="art" aria-hidden="true">${ART.shared()}</span></button>
 </div>
 <form id="join"><label for="code">Friend’s code</label><div style="display:grid;grid-template-columns:1fr 112px;gap:8px;margin-top:4px">
-<input class="field" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KITE 42" value="${esc(invite)}"><button class="btn blue">Join</button></div></form>
+<input class="field" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="------" value="${esc(invite)}"><button class="btn blue">Join</button></div></form>
 <div class="two" style="order:2"><button class="btn line" id="how">How to play</button><button class="btn line" id="settings">Game settings</button></div>
 </section>`;
   $('#change').onclick = () => { who = ''; draw(); };
@@ -759,6 +760,7 @@ ${hero('Grid Thief')}
   $('#solo').onclick = () => { go('kinds', { group: 'solo' }); };
   $('#race').onclick = () => { go('kinds', { group: 'race' }); };
   $('#vs').onclick = () => { go('kinds', { group: 'vs' }); };
+  if ($('#code')) $('#code').oninput = (e) => { const v = e.target.value, w = v.replace(/\s/g, ''); if (v !== w) e.target.value = w; };
   $('#join').onsubmit = (e) => { e.preventDefault(); ask({ t: 'join', code: $('#code').value, name: myName() }); };
 }
 function lobby() {
@@ -835,6 +837,9 @@ function tap(i) {
 }
 // Counts a press the moment a finger lands, instead of waiting for a clean lift. A sliding finger, or the next finger landing
 // before the last one is up, still counts. A press in a gap goes to the closest button.
+// Tapping or holding a word or number must never open the browser's search or copy menu.
+addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+addEventListener('selectstart', (e) => { if (!(e.target.closest && e.target.closest('input'))) e.preventDefault(); });
 function onTouch(box, act) {
   let last = 0;
   const nearest = (e) => {
@@ -845,7 +850,7 @@ function onTouch(box, act) {
   };
   box.onpointerdown = (e) => { if (e.button) return; last = Date.now(); const el = nearest(e); if (el) act(el); };
   box.onclick = (e) => { const el = e.target.closest('button'); if (el && Date.now() - last > 1000) act(el); };     // keyboards and screen readers
-  box.oncontextmenu = (e) => e.preventDefault();
+  box.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });      // we've handled it: the browser has nothing left to look up
 }
 function press(d) { if (quaking()) return; if (ui.byNumber) ui.num = d; else put(d, ui.sel); if (view === 'play') paint(); }
 function paint() {
