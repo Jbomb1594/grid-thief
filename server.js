@@ -48,7 +48,7 @@ const BLITZ_MS = +(process.env.BLITZ_MS || 180000);     // Blitz lasts three min
 // Modes with hidden squares: how many traps, what one costs, and the multipliers hidden among the rest.
 const TRAPS = {
   quake: { count: 5, cost: 5, multipliers: [2, 2, 2, 2, 2, 3, 3, 3, 5], ms: 3000 },
-  holes: { count: 7, vsCount: 6, cost: 0, multipliers: [2, 2, 2, 2, 2, 10], jackpots: [5, 5, 5] },     // fall in, solve a 6x4 to get out; one is Symboku, three pay 5x in VS
+  holes: { count: 7, vsCount: 6, cost: 0, multipliers: [2, 2, 2, 2, 2, 10], jackpots: [5, 5, 5] },     // fall in, solve a 6x4 to get out; one is Symboku, three pay 5x in VS once you climb out
   mines: { count: 9, cost: 1, multipliers: [2, 2, 2, 2, 2, 5, 5, 5, 10] }      // blows away the filled squares around it
 };
 const AROUND = [...Array(81).keys()].map((i) => [...Array(81).keys()].filter((k) => k !== i && Math.abs((k % 9) - (i % 9)) < 2 && Math.abs(Math.floor(k / 9) - Math.floor(i / 9)) < 2));
@@ -109,7 +109,7 @@ function snapshot(room, me) {
     puzzle: here ? here.puzzle.join('') : null,
     board: dealt ? (p.hole || field).board.join('') : null,
     own: dealt && room.mode === 'vs' && !p.hole ? room.own.join('') : null,
-    quake: Math.max(0, (p.quakeUntil || 0) - now), multi: traps ? field.multi.map((m, i) => (field.board[i] ? m : 1)) : null, cracks: traps ? field.cracks : [],
+    quake: Math.max(0, (p.quakeUntil || 0) - now), multi: traps ? field.multi.map((m, i) => (field.board[i] && !room.players.some((q) => q.hole && q.hole.at === i) ? m : 1)) : null, cracks: traps ? field.cracks : [],
     speed: room.speed, news: room.news, winner: room.winner, left: !!room.left, forfeit: !!room.forfeit, out: room.out,
     players: room.players.map((q) => ({
       name: q.name, bot: !!q.bot, online: q.bot || !!q.ws, wins: q.wins, again: q.again, score: q.score || 0, mistakes: q.mistakes || 0, hits: q.hits || 0, inHole: !!q.hole, stolen: q.stolen || 0, shaking: (q.quakeUntil || 0) > now, squares: q.squares || 0, lines: q.lines || 0,
@@ -205,8 +205,10 @@ function heist(room, me, i, closed) {
 
 // A square was filled in a mode with hidden traps and multipliers.
 function spring(room, me, i, field) {
-  const p = room.players[me], T = TRAPS[room.variant], hit = field.traps.delete(i) ? room.variant : '';
-  const gain = room.mode === 'race' ? 0 : hit && T.cost ? -T.cost : field.multi[i];
+  const p = room.players[me], T = TRAPS[room.variant], last = room.variant === 'holes' && field.traps.has(i) && field.board.every(Boolean);
+  if (last) field.multi[i] = 1;                         // the game ends here, so there's no climbing out: a hole in the last square is a plain square
+  const hit = field.traps.delete(i) && !last ? room.variant : '';
+  const worth = room.mode === 'race' ? 0 : field.multi[i], gain = hit === 'holes' ? 0 : room.mode === 'race' ? 0 : hit && T.cost ? -T.cost : worth;   // a hole pays when you climb out, not when you fall in
   let cleared = 0;
   p.score += gain;
   if (room.mode === 'vs') room.own[i] = me + 1;
@@ -217,7 +219,7 @@ function spring(room, me, i, field) {
   }
   if (hit === 'holes') {
     const h = makePuzzle(room.level, '6x4');
-    p.hole = { ...h, board: h.puzzle.slice(), symbols: i === room.symbolHole };
+    p.hole = { ...h, board: h.puzzle.slice(), symbols: i === room.symbolHole, at: i, worth };
   }
   if (hit === 'mines') for (const k of AROUND[i]) if (field.board[k] && !room.puzzle[k]) {
     field.board[k] = 0; field.multi[k] = 1; cleared++;   // can be filled again, but a multiplier only pays once
@@ -243,7 +245,11 @@ function place(room, me, i, d, stage) {
   board[i] = d;
   if (me === 0 && room.mode === 'vs' && !p.hole && room.players[1].bot && room.plan && (room.plan.stuck || room.plan.i === i)) setTimeout(() => robotNext(room, room.plan.i === i ? 0 : Date.now() - room.plan.from));   // you took its square, so it looks again; or your digit unstuck it
   if (p.hole) {                                       // squares down here don't score
-    if (board.every(Boolean)) p.hole = null;
+    if (board.every(Boolean)) {
+      const { at, worth } = p.hole;
+      p.hole = null; p.score += worth;                // out at last: now you've earned that square
+      if (room.mode === 'vs') room.news = { who: me, gain: worth, lines: [], hit: 'out', at };
+    }
     return tell(room);
   }
   p.squares++; p.here++;

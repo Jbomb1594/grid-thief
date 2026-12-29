@@ -272,6 +272,7 @@ function hear(m) {
   if (moved) view = '';                        // a new puzzle needs a new board
   draw();
   if (moved) m.hole ? fell() : old.hole ? climbed() : nextPuzzle();
+  if (was && m.board && view === 'play' && !m.hole && m.mode === 'vs' && old.players[1 - m.me].inHole && !m.players[1 - m.me].inHole) paidOut(false);
   if (was && m.board && view === 'play' && !m.hole) { if (m.trap) trapSignals(was, m.board); else if (m.mode === 'vs') bonusSignals(was, m.board); }
 }
 function ask(m) { error = ''; if (ws && ws.readyState === 1) say(m); else { wanted = m; net('Connecting…'); } }
@@ -333,8 +334,8 @@ const SLIP_MS = 3000;                         // what a wrong digit costs
 // A run stays at one level all the way. more: squares left to fill; pace: how much time. Expert is where Jordan gets about five rounds.
 // lives: the wrong digit that ends the run; each: a fresh set for every puzzle instead of one for the whole run.
 const SPRINT_LEVELS = {
-  Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 1, lives: 3, each: true }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 1, lives: 3 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 1, lives: 3 },
-  Expert: { more: 1, pace: 1.8, quakes: 2, mines: 1, lives: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 1, lives: 1 }
+  Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 2, lives: 3, each: true }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 2, lives: 3 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 2, lives: 3 },
+  Expert: { more: 1, pace: 1.8, quakes: 2, mines: 2, lives: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 2, lives: 1 }
 };
 const SPRINTS = [                             // the kinds of round: [name, size, squares left on Expert, seconds to look it over, seconds a square, extras]
   ['9x9', '9x9', 8, 8, 2.8], ['6x4', '6x4', 7, 3, 1.7], ['6x6', '6x6', 10, 4, 1.8],
@@ -345,6 +346,7 @@ const sprintBest = (l) => +store.get('sprint-top-' + l) || +store.get('sprint-be
 const rounds = (n) => n + (n === 1 ? ' round' : ' rounds');
 const togo = () => [...S.board].filter((d) => d === '0').length;
 const livesRule = (l) => (SPRINT_LEVELS[l].lives === 1 ? 'No mistakes allowed' : SPRINT_LEVELS[l].each ? 'Three mistakes a puzzle and you’re out' : 'Three mistakes in the whole run and you’re out');
+const MORE_TIME = 1.4;                       // 40% more time on every clock, holes too
 const FASTER = 0.99;                          // every round gets 1% less time than the one before
 const inSeconds = (s) => Math.round(s) + ' seconds';
 function sprintBoard(level, size, left, look, each) {   // an easy puzzle, played until only a few squares are left
@@ -355,8 +357,8 @@ function sprintBoard(level, size, left, look, each) {   // an easy puzzle, playe
 function startSprint(level, n = 1, run = { filled: 0, slips: 0, misses: 0, last: -1 }) {
   let k = n - 1;                              // a 9x9, then a 6x4, then anything but the same kind twice in a row
   if (n > 2) do k = Math.floor(Math.random() * SPRINTS.length); while (k === run.last);
-  const [name, size, left, look, each, extra = {}] = SPRINTS[k], { open, secs: base, ...b } = sprintBoard(level, size, left, look, each), count = extra.trap === 'holes' ? 1 : SPRINT_LEVELS[level][extra.trap] || 0, secs = (base + count * (extra.wait || 0)) * Math.pow(FASTER, n - 1);
-  const note = { quakes: count === 1 ? 'One square sets off a quake.' : 'Two squares set off a quake.', mines: count === 1 ? 'One square blows up the ones around it.' : 'Two squares blow up the ones around them.', holes: 'One square is a hole. It has its own clock.' }[extra.trap];
+  const [name, size, left, look, each, extra = {}] = SPRINTS[k], { open, secs: base, ...b } = sprintBoard(level, size, left, look, each), count = extra.trap === 'holes' ? 1 : SPRINT_LEVELS[level][extra.trap] || 0, secs = (base + count * (extra.wait || 0)) * MORE_TIME * Math.pow(FASTER, n - 1);
+  const note = { quakes: count === 1 ? 'One square sets off a quake.' : 'Two squares set off a quake.', mines: count === 1 ? 'One square blows up the numbers next to it.' : 'Two squares blow up the numbers next to them.', holes: 'One square is a hole. It has its own clock.' }[extra.trap];
   ui.quakeEnd = 0;
   playSolo({ level, variant: 'sprint', size, ...b, symbols: !!extra.symbols, sprint: { ...run, n, name, last: k, left: open.length, ms: secs * 1000, end: Infinity, trap: extra.trap, at: mix(open.slice()).slice(0, count) } });
   const card = document.createElement('div'), mine = S;
@@ -381,9 +383,10 @@ function putSprint(d, i) {
     R.at = R.at.filter((k) => k !== i);
     if (R.trap === 'holes') return sprintHole();
     if (R.trap === 'quakes' && S.board !== S.solution) { ui.quakeEnd = Date.now() + 3000; popAt(i, 'Quake!', true); if (on('sound')) rumble(); if (on('buzz') && navigator.vibrate) navigator.vibrate([250, 80, 250, 80, 400, 80, 500, 80, 700]); }
-    if (R.trap === 'mines') {                  // clears what was played around it, never the starting digits
-      const G = geo(), gone = G.all.filter((k) => k !== i && Math.abs(k % G.w - i % G.w) < 2 && Math.abs(Math.floor(k / G.w) - Math.floor(i / G.w)) < 2 && S.puzzle[k] === '0' && S.board[k] !== '0'), cells = $('#board').children;
+    if (R.trap === 'mines') {                  // in Sprints it takes the numbers above, below, left and right, starting digits too
+      const G = geo(), gone = G.all.filter((k) => k !== i && Math.abs(k % G.w - i % G.w) + Math.abs(Math.floor(k / G.w) - Math.floor(i / G.w)) === 1 && S.board[k] !== '0'), cells = $('#board').children;
       S.board = [...S.board].map((x, k) => (gone.includes(k) ? '0' : x)).join('');
+      S.puzzle = [...S.puzzle].map((x, k) => (gone.includes(k) ? '0' : x)).join('');     // yours to fill in now
       popAt(i, 'Boom!', true); if (on('sound')) boom(); if (on('buzz') && navigator.vibrate) navigator.vibrate([300, 60, 120]);
       paint();
       for (const k of [i, ...gone]) cells[k].animate([{ background: '#FF7A1A', color: '#fff' }, { background: '#17162B', color: '#17162B', offset: .45 }, {}], { duration: 1000 });
@@ -398,7 +401,7 @@ function sprintNext() {
   startSprint(S.level, R.n + 1, { filled: R.filled, slips: R.slips, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, last: R.last });
 }
 function sprintHole() {                       // the main clock stops while you're down there
-  const R = S.sprint, up = { S, rest: Math.max(1000, R.end - Date.now()), notes: ui.notes, num: ui.num, sel: ui.sel }, { open, secs: base, ...b } = sprintBoard(S.level, '6x4', 7, 3, 1.7), secs = base * Math.pow(FASTER, R.n - 1);
+  const R = S.sprint, up = { S, rest: Math.max(1000, R.end - Date.now()), notes: ui.notes, num: ui.num, sel: ui.sel }, { open, secs: base, ...b } = sprintBoard(S.level, '6x4', 7, 3, 1.7), secs = base * MORE_TIME * Math.pow(FASTER, R.n - 1);
   R.end = Infinity;
   playSolo({ level: S.level, variant: 'sprint', size: '6x4', ...b, hole: true, symbols: Math.random() < 0.25, sprint: { ...R, up, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, left: open.length, ms: secs * 1000, end: Infinity, trap: '', at: [] } });
   $('.down').innerHTML = `<b>You fell in a hole!</b> ${inSeconds(secs)} to climb out.`;
@@ -528,14 +531,20 @@ function whistle(from, to) {                   // sliding down a hole, or climbi
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .65);
 }
 function fell() {
-  const N = S.news, lucky = N && N.who === S.me && N.hit === 'holes' && N.gain > 1;
-  if (on('sound')) { whistle(900, 110); if (lucky) setTimeout(() => chime('mine'), 650); }
-  if (lucky) { popAt(8, N.gain + 'x', true); $('.down').innerHTML = `<b>You fell in a hole!</b> But it paid ${N.gain}x. Now climb out.`; }
+  if (on('sound')) whistle(900, 110);
   if (on('buzz') && navigator.vibrate) navigator.vibrate([60, 40, 200]);
   $('#board').animate(calmly() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: .75 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,0,.4,1)' });
 }
+function paidOut(mine) {                       // climbing out of a hole in VS is what earns its points
+  const N = S.news; if (!N || N.hit !== 'out' || N.who !== (mine ? S.me : 1 - S.me)) return;
+  if (N.gain > 1) { popAt(N.at, N.gain + 'x', mine); if (on('sound')) setTimeout(() => chime(mine ? 'mine' : 'theirs'), mine ? 600 : 0); }
+  else if (mine) popAt(N.at, '+1', true);
+  if (!calmly()) $('#s' + (mine ? 0 : 1)).parentElement.animate([{ transform: 'none' }, { transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  lightNews();
+}
 function climbed() {
   if (on('sound')) whistle(160, 880);
+  paidOut(true);
   $('#board').animate(calmly() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(.35)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'ease-out' });
 }
 function trapSignals(was, now) {               // Earthquake, Watch Your Step and Landmines
@@ -558,7 +567,7 @@ function trapSignals(was, now) {               // Earthquake, Watch Your Step an
   if (hit !== 'mines') cells[i].animate([{ background: css(mine ? '--me' : '--ri'), color: css(mine ? '--onme' : '--onri') }, { background: css(mine ? '--me' : '--ri'), color: css(mine ? '--onme' : '--onri'), offset: .6 }, {}], { duration: 900 });
   lightNews();
 }
-const HIT = { quake: 'hit an earthquake', holes: 'fell in a hole', mines: 'stepped on a landmine' };
+const HIT = { quake: 'hit an earthquake', holes: 'fell in a hole', out: 'climbed out', mines: 'stepped on a landmine' };
 const newsText = (N, r) => { const who = N.who === S.me ? 'You' : r.name, did = N.stole ? `stole ${N.stole} ${N.stole > 1 ? 'squares' : 'square'}` : N.hit ? HIT[N.hit] : S.trap && N.gain > 1 ? `found a ${N.gain}x square` : N.lines.length ? 'finished ' + N.lines.join(' and ') : 'filled a square'; return !N.gain ? `${who} ${did}` : `${who} ${did}, ${N.gain < 0 ? '−' + -N.gain : '+' + N.gain}`; };
 function bonusSignals(was, now) {
   const cells = $('#board') ? [...$('#board').children] : [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -591,15 +600,15 @@ function how() {
 ${part('The basics', '<p>Fill the grid so every row, column and 3 by 3 box has the digits 1 to 9 once each.</p><p><b>Number first:</b> pick a digit, then tap every square it goes in.</p><p><b>Square first:</b> tap a square, then pick its digit.</p><p><b>Three mistakes</b> and you lose, in every mode.</p>')}
 ${part('Master and Legend', '<p>You can’t finish these by looking for one digit at a time. You have to solve them with your <b>notes</b>.</p><p><b>Master:</b> write down what each square could be, then use pairs and triples to cross digits out. If two squares in a row can only be 4 or 7, no other square in that row can be.</p><p><b>Legend:</b> pairs won’t be enough. You also need fish, wings and chains, up to a finned or sashimi Swordfish: follow your notes from square to square to see which digit can’t work.</p>')}
 ${part('Solo', '<p>Beat your best time. You can pause, and your puzzle saves itself if you leave.</p><p><b>6x6:</b> digits 1 to 6. Boxes are three across and two down.</p><p><b>6x4:</b> six across, four down. Rows and boxes hold 1 to 6. Columns have four squares, so they just can’t repeat a digit.</p><p><b>Symboku:</b> the same rules with nine symbols in place of digits, or six on the small grids.</p>')}
-${part('Sprints', '<p>In Solo. Pick a difficulty and it stays the same for the whole run. Each round drops you onto a board that’s <b>almost finished</b>, with a few seconds to fill the rest. Harder runs leave you more squares and less time for each one, and every round gives you <b>1% less time</b> than the last. Finish it and the next round starts right away. Your score is how many rounds you clear.</p><p>The kind changes every round: 9x9, 6x6, 6x4, Symboku, Earthquake, Landmines or Watch Your Step.</p><p>Fall in a hole and the <b>main clock stops</b>. The hole has a clock of its own, and you have to climb out in time.</p><p><b>Mistakes:</b> on Easy, three in one puzzle ends your run, and each puzzle starts you fresh. On Medium and Hard, it’s three for the whole run. On Expert and Master, one wrong digit ends it. Otherwise a wrong digit <b>costs 3 seconds</b>.</p><p><b>Help:</b> you can switch numbers left on or off up to Hard, and highlighting up to Expert. Master has neither.</p><p>There’s no pausing, and when a clock runs out your run is over.</p>')}
+${part('Sprints', '<p>In Solo. Pick a difficulty and it stays the same for the whole run. Each round drops you onto a board that’s <b>almost finished</b>, with a few seconds to fill the rest. Harder runs leave you more squares and less time for each one, and every round gives you <b>1% less time</b> than the last. Finish it and the next round starts right away. Your score is how many rounds you clear.</p><p>The kind changes every round: 9x9, 6x6, 6x4, Symboku, Earthquake, Landmines or Watch Your Step.</p><p>Fall in a hole and the <b>main clock stops</b>. The hole has a clock of its own, and you have to climb out in time.</p><p>A <b>landmine</b> here clears the numbers right above, below, left and right of it, even starting digits.</p><p><b>Mistakes:</b> on Easy, three in one puzzle ends your run, and each puzzle starts you fresh. On Medium and Hard, it’s three for the whole run. On Expert and Master, one wrong digit ends it. Otherwise a wrong digit <b>costs 3 seconds</b>.</p><p><b>Help:</b> you can switch numbers left on or off up to Hard, and highlighting up to Expert. Master has neither.</p><p>There’s no pausing, and when a clock runs out your run is over.</p>')}
 ${part('Race', '<p>You both solve the same puzzle on your own grids. First to finish wins. A wrong digit locks your keypad for 5 seconds.</p><p><b>Pyramid:</b> five puzzles in order, 9x9, 6x6, 6x4, 6x6, then 9x9. First through all five wins.</p><p><b>Marathon:</b> three, five, seven or nine 9x9 puzzles in a row.</p><p>In both, your mistakes reset with each new puzzle.</p>')}
 ${part('VS', '<p>You share one grid, with no turns. Each square you fill is yours, and the most points wins. A wrong digit locks your keypad for 5 seconds.</p>')}
 ${part('Bonus squares in Grid Thief', bonusHelp())}
 ${part('Heist in VS', '<p>You share one grid. Your score is how many squares you <b>own right now</b>.</p><p>Finish a row, column or box and you <b>steal every square</b> your opponent owns in it. The starting digits belong to nobody.</p><p>A square can be stolen until its row, column and box are all finished. The square that finishes a line flashes and shows how many points it’s worth to you. Most squares when the grid is full wins.</p>')}
 ${part('Blitz in VS', '<p>The same as Grid Thief, bonus squares and all, but you only get <b>three minutes</b>. Most points when time runs out wins.</p>')}
 ${part('Earthquake in VS', '<p>You share one grid, but there’s no stealing and no line bonus. Each square is worth <b>+1</b>.</p><p>Some squares hide a <b>multiplier</b>: 2x, 3x or 5x. You find out when you fill one.</p><p>Others hide an <b>earthquake</b>. Fill one and you <b>lose 5 points</b>. Your grid shakes for 3 seconds, and you can’t pick anything until it stops. Your opponent keeps playing, and your score can drop below zero.</p>')}
-${part('Watch Your Step', '<p>Some squares hide a <b>hole</b>. Fall in and you have to solve a 6x4 to climb out, at the same difficulty as the main grid. One of them uses Symboku symbols. Your opponent keeps playing up top.</p><p>Down there, a wrong digit locks your keypad but doesn’t count toward your three mistakes.</p><p><b>In a Race</b>, you each have your own grid with the holes in the same places. First to finish wins.</p><p><b>In VS</b>, each square is worth <b>+1</b> and some hide a <b>2x</b>, <b>5x</b> or <b>10x</b> multiplier. Some holes hide a 5x too, so falling in can pay off. Squares down a hole don’t score.</p>')}
-${part('Landmines', '<p>Some squares hide a <b>landmine</b>. Step on one and the blast clears every filled square touching it. Starting digits are safe.</p><p><b>In a Race</b>, you each have your own grid with the mines in the same places. First to finish wins.</p><p><b>In VS</b>, each square is worth <b>+1</b> and some hide a <b>2x</b>, <b>5x</b> or <b>10x</b> multiplier, but a landmine <b>costs you 1 point</b>. You keep the points from squares that get cleared, and anyone who fills them again scores again.</p>')}</section>`;
+${part('Watch Your Step', '<p>Some squares hide a <b>hole</b>. Fall in and you have to solve a 6x4 to climb out, at the same difficulty as the main grid. One of them uses Symboku symbols. Your opponent keeps playing up top.</p><p>Down there, a wrong digit locks your keypad but doesn’t count toward your three mistakes.</p><p><b>In a Race</b>, you each have your own grid with the holes in the same places. First to finish wins.</p><p><b>In VS</b>, each square is worth <b>+1</b> and some hide a <b>2x</b>, <b>5x</b> or <b>10x</b> multiplier. A hole pays <b>nothing until you climb out</b>, and some pay 5x when you do. If the game ends while you’re down there, you don’t get those points. If the very last square is a hole, it just pays 1. Squares down a hole don’t score.</p>')}
+${part('Landmines', '<p>Some squares hide a <b>landmine</b>. Step on one and the blast clears every filled square touching it. Starting digits are safe, except in Sprints.</p><p><b>In a Race</b>, you each have your own grid with the mines in the same places. First to finish wins.</p><p><b>In VS</b>, each square is worth <b>+1</b> and some hide a <b>2x</b>, <b>5x</b> or <b>10x</b> multiplier, but a landmine <b>costs you 1 point</b>. You keep the points from squares that get cleared, and anyone who fills them again scores again.</p>')}</section>`;
   $('#leave').onclick = () => { S = null; draw(); };
 }
 
@@ -804,7 +813,7 @@ function play() {
 ${vs ? `<div class="scores"><div class="p0"><span>You<em id="m0"></em></span><b id="s0"></b></div><div class="p1"><span>${foe}<em id="m1"></em></span><b id="s1"></b></div></div>`
     : one ? `<div><div class="lane"><span>${inSprint() ? 'Round ' + S.sprint.n : S.level}</span><span class="track"><i id="t0" class="p0"></i></span><span id="s0"></span></div><div class="facts"><span id="miss"></span><span>${inSprint() ? (S.hole ? 'Main clock stopped' : S.sprint.name) : bestTime(S.level, S.variant) ? 'Best ' + clock(bestTime(S.level, S.variant)) : ''}</span></div></div>`
     : `<div>${[0, 1].map((k) => `<div class="lane duel"><span>${k ? foe : 'You'}</span><em id="m${k}"></em><span class="track"><i id="t${k}" class="p${k}"></i></span><span id="s${k}"></span></div>`).join('')}${many ? '<div class="facts"><span id="step"></span><span id="rstep"></span></div>' : ''}</div>`}
-${S.hole ? '<p class="down"><b>You fell in a hole!</b> Solve this to climb out.</p>' : ''}
+${S.hole ? `<p class="down"><b>You fell in a hole!</b> ${vs ? 'Climb out to get your points.' : 'Solve this to climb out.'}</p>` : ''}
 <div id="board">${G.all.map((i) => `<button style="${edge(i)}"></button>`).join('')}</div>
 <div class="tabs" id="tabs" role="group" aria-label="Input mode"><button id="byN">${symbols() ? 'Symbol' : 'Number'} first</button><button id="byS">Square first</button></div>
 <div class="lock" id="lock" role="status" hidden></div>
