@@ -1,6 +1,6 @@
 {
   "name": "grid-thief",
-  "version": "3.4.13",
+  "version": "3.4.14",
   "private": true,
   "description": "Sudoku: Solo, Race and VS",
   "main": "server.js",

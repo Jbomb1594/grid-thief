@@ -739,7 +739,7 @@ function draw() {
   if (next !== view) { view = next; scrollTo(0, 0); ({ login, home, lobby, count, play, done, solo, settings, how, kinds, sizes, sprints })[view](); keepAwake(); guard(); }
   else if (view === 'home') { const e = $('#err'); e.textContent = error; e.hidden = !error; }
   else if (view === 'play') paint();
-  else if (view !== 'count') ({ lobby, done })[view]();
+  else if (view !== 'count') ({ lobby, done })[view]?.();
 }
 function login() {
   app.innerHTML = `<section class="screen login">${hero('Grid Thief')}
@@ -841,7 +841,7 @@ function put(d, i) {
 function tap(i) {
   if (quaking()) return;                       // nothing can be picked until the ground settles
   ui.sel = i;
-  if (ui.byNumber) { if (S.board[i] !== '0') ui.num = +S.board[i]; else if (ui.num) put(ui.num, i); }
+  if (ui.byNumber && ui.num && S.board[i] === '0') put(ui.num, i);      // a filled square does nothing: only the number keys change your number
   if (view === 'play') paint();
 }
 // Counts a press the moment a finger lands, instead of waiting for a clean lift. A sliding finger, or the next finger landing
