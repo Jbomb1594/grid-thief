@@ -164,7 +164,7 @@ const store = { get: (k) => { try { return localStorage.getItem('nf-' + k) || ''
 const BONUS = 3, LEVELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master', 'Legend'];
 const { GEO } = Engine;
 const geo = () => GEO[(S && S.size) || '9x9'];
-const sizeOf = (id) => (id.endsWith('6x6') ? '6x6' : id.endsWith('6x4') ? '6x4' : '9x9');
+const sizeOf = (id) => (Engine.RECIPES.solo[id] || Engine.RECIPES.solo.standard).sizes[0];
 const boxOf = (i) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
 const near = (a, b) => a === b || geo().peers[a].includes(b);
 const LINES = [];
@@ -296,8 +296,23 @@ addEventListener('popstate', () => { guarded = false; goBack(); guard(); });
 // ---------- solo: runs entirely on this device and saves itself ----------
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Puzzles come fresh from the engine. It gets the next ones ready while you're on the menus.
-const makePuzzle = (level, size) => { const p = Engine.makePuzzle(level, size); return { ...p, puzzle: p.puzzle.join(''), solution: p.solution.join('') }; };
-setInterval(() => { if (view && view !== 'play' && view !== 'count' && !document.hidden) Engine.prepare(1); }, 300);
+const makePuzzle = (level, size) => { const p = Engine.makePuzzle(level, size); keep(); restock(); return { ...p, puzzle: p.puzzle.join(''), solution: p.solution.join('') }; };
+// Master and Legend take a while to make, so a background worker keeps a few new ones waiting, even between visits.
+const STOCK = ['Master', 'Legend'].flatMap((l) => ['9x9', '6x6', '6x4'].map((s) => [l, s])), EACH = 4;
+const keep = () => store.set('stock', JSON.stringify(Engine.ready));
+try { for (const [k, all] of Object.entries(JSON.parse(store.get('stock')) || {})) if (STOCK.some(([l, s]) => s + l === k)) Engine.ready[k] = all.filter((p) => p && p.puzzle.length === GEO[p.size].all.length && p.solution.length === p.puzzle.length); } catch {}
+let maker = null, making = false;
+function restock() {
+  if (!maker || making) return;
+  const short = STOCK.map(([l, s]) => [l, s, (Engine.ready[s + l] || []).length]).filter((x) => x[2] < EACH).sort((a, b) => a[2] - b[2])[0];
+  if (short) { making = true; maker.postMessage(short.slice(0, 2)); }
+}
+try {
+  maker = new Worker('engine.js');
+  maker.onmessage = ({ data: [l, s, p] }) => { making = false; (Engine.ready[s + l] = Engine.ready[s + l] || []).push(p); keep(); restock(); };
+  maker.onerror = () => { maker = null; };
+} catch {}
+setInterval(() => { if (document.hidden) return; if (maker) restock(); else if (view && view !== 'play' && view !== 'count' && Engine.prepare(1)) keep(); }, 300);
 
 // The app opens on a start page. Without a username you are simply Player.
 let who = '';
@@ -333,15 +348,7 @@ const newSolo = (level, variant = 'standard') => { const { puzzle, solution } = 
 const SLIP_MS = 3000;                         // what a wrong digit costs
 // A run stays at one level all the way. more: squares left to fill; pace: how much time. Expert is where Jordan gets about five rounds.
 // lives: the wrong digit that ends the run; each: a fresh set for every puzzle instead of one for the whole run.
-const SPRINT_LEVELS = {
-  Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 2, lives: 3, each: true }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 2, lives: 3 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 2, lives: 3 },
-  Expert: { more: 1, pace: 1.8, quakes: 2, mines: 2, lives: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 2, lives: 1 }
-};
-const SPRINTS = [                             // the kinds of round: [name, size, squares left on Expert, seconds to look it over, seconds a square, extras]
-  ['9x9', '9x9', 8, 8, 2.8], ['6x4', '6x4', 7, 3, 1.7], ['6x6', '6x6', 10, 4, 1.8],
-  ['Symboku', '9x9', 8, 9, 3.4, { symbols: true }], ['Symboku 6x4', '6x4', 7, 4, 2, { symbols: true }],
-  ['Earthquake', '9x9', 8, 8, 2.8, { trap: 'quakes', wait: 2 }], ['Landmines', '9x9', 8, 8, 2.8, { trap: 'mines', wait: 12 }], ['Watch Your Step', '9x9', 8, 8, 2.8, { trap: 'holes', wait: 0 }]
-];
+const { SPRINT_LEVELS, SPRINTS, SPRINT_HOLE, RECIPES } = Engine;      // what each kind of round is made of lives with the generator
 const sprintBest = (l) => +store.get('sprint-top-' + l) || +store.get('sprint-best-' + ({ Expert: 'Easy', Master: 'Medium' }[l] || '-')) || 0;     // two levels had other names at first
 const rounds = (n) => n + (n === 1 ? ' round' : ' rounds');
 const togo = () => [...S.board].filter((d) => d === '0').length;
@@ -349,18 +356,14 @@ const livesRule = (l) => (SPRINT_LEVELS[l].lives === 1 ? 'No mistakes allowed' :
 const MORE_TIME = 1.4;                       // 40% more time on every clock, holes too
 const FASTER = 0.99;                          // every round gets 1% less time than the one before
 const inSeconds = (s) => Math.round(s) + ' seconds';
-function sprintBoard(level, size, left, look, each) {   // an easy puzzle, played until only a few squares are left
-  const { puzzle, solution } = makePuzzle('Easy', size), L = SPRINT_LEVELS[level], blank = [...[...puzzle].keys()].filter((i) => puzzle[i] === '0');
-  const n = Math.min(Math.round(left * L.more), blank.length - 2), open = mix(blank).slice(0, n);
-  return { puzzle, solution, open, secs: (look + n * each) * L.pace, board: [...solution].map((d, i) => (open.includes(i) ? '0' : d)).join('') };
-}
+const sprintBoard = (level, kind) => { const r = Engine.sprintRound(level, kind), text = (a) => a.join(''); return { ...r, puzzle: text(r.puzzle), solution: text(r.solution), board: text(r.board) }; };
 function startSprint(level, n = 1, run = { filled: 0, slips: 0, misses: 0, last: -1 }) {
   let k = n - 1;                              // a 9x9, then a 6x4, then anything but the same kind twice in a row
   if (n > 2) do k = Math.floor(Math.random() * SPRINTS.length); while (k === run.last);
-  const [name, size, left, look, each, extra = {}] = SPRINTS[k], { open, secs: base, ...b } = sprintBoard(level, size, left, look, each), count = extra.trap === 'holes' ? 1 : SPRINT_LEVELS[level][extra.trap] || 0, secs = (base + count * (extra.wait || 0)) * MORE_TIME * Math.pow(FASTER, n - 1);
-  const note = { quakes: count === 1 ? 'One square sets off a quake.' : 'Two squares set off a quake.', mines: count === 1 ? 'One square blows up the numbers next to it.' : 'Two squares blow up the numbers next to them.', holes: 'One square is a hole. It has its own clock.' }[extra.trap];
+  const { name, size, open, secs: base, trap, count, at: spots, symbols, puzzle, solution, board } = sprintBoard(level, SPRINTS[k]), secs = base * MORE_TIME * Math.pow(FASTER, n - 1);
+  const note = { quakes: count === 1 ? 'One square sets off a quake.' : 'Two squares set off a quake.', mines: count === 1 ? 'One square blows up the numbers next to it.' : 'Two squares blow up the numbers next to them.', holes: 'One square is a hole. It has its own clock.' }[trap];
   ui.quakeEnd = 0;
-  playSolo({ level, variant: 'sprint', size, ...b, symbols: !!extra.symbols, sprint: { ...run, n, name, last: k, left: open.length, ms: secs * 1000, end: Infinity, trap: extra.trap, at: mix(open.slice()).slice(0, count) } });
+  playSolo({ level, variant: 'sprint', size, puzzle, solution, board, symbols, sprint: { ...run, n, name, last: k, left: open.length, ms: secs * 1000, end: Infinity, trap, at: spots } });
   const card = document.createElement('div'), mine = S;
   card.className = 'ready'; card.setAttribute('role', 'status');
   card.innerHTML = `<span>Round ${n}</span><b>${name}</b><span>${open.length} to fill</span>${note ? `<span>${note}</span>` : ''}${n === 1 ? `<span>${livesRule(level)}</span>` : ''}<strong>${inSeconds(secs)}</strong>`;
@@ -401,9 +404,9 @@ function sprintNext() {
   startSprint(S.level, R.n + 1, { filled: R.filled, slips: R.slips, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, last: R.last });
 }
 function sprintHole() {                       // the main clock stops while you're down there
-  const R = S.sprint, up = { S, rest: Math.max(1000, R.end - Date.now()), notes: ui.notes, num: ui.num, sel: ui.sel }, { open, secs: base, ...b } = sprintBoard(S.level, '6x4', 7, 3, 1.7), secs = base * MORE_TIME * Math.pow(FASTER, R.n - 1);
+  const R = S.sprint, up = { S, rest: Math.max(1000, R.end - Date.now()), notes: ui.notes, num: ui.num, sel: ui.sel }, { open, secs: base, size, puzzle, solution, board } = sprintBoard(S.level, SPRINT_HOLE), secs = base * MORE_TIME * Math.pow(FASTER, R.n - 1);
   R.end = Infinity;
-  playSolo({ level: S.level, variant: 'sprint', size: '6x4', ...b, hole: true, symbols: Math.random() < 0.25, sprint: { ...R, up, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, left: open.length, ms: secs * 1000, end: Infinity, trap: '', at: [] } });
+  playSolo({ level: S.level, variant: 'sprint', size, puzzle, solution, board, hole: true, symbols: Math.random() < 0.25, sprint: { ...R, up, misses: SPRINT_LEVELS[S.level].each ? 0 : R.misses, left: open.length, ms: secs * 1000, end: Infinity, trap: '', at: [] } });
   $('.down').innerHTML = `<b>You fell in a hole!</b> ${inSeconds(secs)} to climb out.`;
   fell();
   const mine = S;
@@ -411,10 +414,15 @@ function sprintHole() {                       // the main clock stops while you'
 }
 function climbOut() {
   const { up, filled, slips, misses } = S.sprint, each = SPRINT_LEVELS[S.level].each;
-  S = up.S; Object.assign(S.sprint, { filled, slips, misses: each ? S.sprint.misses : misses, end: Date.now() + up.rest + 500 });
+  S = up.S; Object.assign(S.sprint, { filled, slips, misses: each ? S.sprint.misses : misses, name: 'Hole cleared', ms: up.rest, end: Infinity });
   Object.assign(ui, { notes: up.notes, num: up.num, sel: up.sel, bad: null, lockEnd: 0, notesOn: false });
+  if (S.board === S.solution) return sprintNext();
   view = ''; draw(); climbed();
-  if (S.board === S.solution) sprintNext();
+  const card = document.createElement('div'), mine = S;       // without this, the half-done grid looks like a new round with no hole in it
+  card.className = 'ready'; card.setAttribute('role', 'status');
+  card.innerHTML = `<span>You climbed out!</span><b>Back to round ${S.sprint.n}</b><span>${togo()} left to fill, no more holes</span><strong>${inSeconds(up.rest / 1000)}</strong>`;
+  $('.game').append(card);
+  setTimeout(() => { if (S !== mine) return; card.remove(); S.sprint.end = Date.now() + up.rest; tick(); }, 1600);
 }
 function endSprint() {
   const R = S.sprint, before = sprintBest(S.level);

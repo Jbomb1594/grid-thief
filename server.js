@@ -42,18 +42,11 @@ const SHARED = { Slow: 1.2, Normal: 1.2, Fast: 1, Insane: 0.8 };           // on
 const tuned = (room) => { const t = (TUNE[room.mode] || {})[room.variant] || {}; return (t[room.level] || t.Expert || 1) * (room.mode === 'vs' ? SHARED[room.speed] : 1); };
 const robotPace = (speed, level) => FIT[level] * (speed === 'Insane' && level !== 'Easy' ? INSANE_HARD : ROBOT[speed]);
 const ROBOT_SCALE = +(process.env.ROBOT_SCALE || 1);
-const VARIANTS = { race: ['standard', 'pyramid', 'marathon', 'holes', 'mines'], vs: ['thief', 'heist', 'blitz', 'quake', 'holes', 'mines'] };
-const PYRAMID = ['9x9', '6x6', '6x4', '6x6', '9x9'];
 const BLITZ_MS = +(process.env.BLITZ_MS || 180000);     // Blitz lasts three minutes
-// Modes with hidden squares: how many traps, what one costs, and the multipliers hidden among the rest.
-const TRAPS = {
-  quake: { count: 5, cost: 5, multipliers: [2, 2, 2, 2, 2, 3, 3, 3, 5], ms: 3000 },
-  holes: { count: 7, vsCount: 6, cost: 0, multipliers: [2, 2, 2, 2, 2, 10], jackpots: [5, 5, 5] },     // fall in, solve a 6x4 to get out; one is Symboku, three pay 5x in VS once you climb out
-  mines: { count: 9, cost: 1, multipliers: [2, 2, 2, 2, 2, 5, 5, 5, 10] }      // blows away the filled squares around it
-};
 const AROUND = [...Array(81).keys()].map((i) => [...Array(81).keys()].filter((k) => k !== i && Math.abs((k % 9) - (i % 9)) < 2 && Math.abs(Math.floor(k / 9) - Math.floor(i / 9)) < 2));
 // ---------- sudoku ----------
-const { GEO, shuffle, solve, makePuzzle, prepare, nextMove, LEVELS } = require('./engine');
+const { GEO, shuffle, solve, makePuzzle, prepare, nextMove, LEVELS, RECIPES, HIDDEN: TRAPS, sizesFor, bury } = require('./engine');
+const VARIANTS = { race: Object.keys(RECIPES.race), vs: Object.keys(RECIPES.vs) };
 const boxOf = (i) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
 const LINES = [];
 for (let n = 0; n < 9; n++) {
@@ -76,7 +69,6 @@ function newCode() {
 const newPlayer = (name, ws) => ({ name: cleanName(name), token: crypto.randomBytes(16).toString('hex'), ws, wins: 0, again: false });
 
 // Race can run through several puzzles. Later ones are made while people play, so nobody waits for them.
-const sizesFor = (room) => (room.variant === 'pyramid' ? PYRAMID : Array(room.variant === 'marathon' ? room.laps : 1).fill('9x9'));
 function stageAt(room, k) {
   while (room.made.length <= k) room.made.push(makePuzzle(room.level, room.sizes[room.made.length]));
   return room.made[k];
@@ -121,21 +113,16 @@ const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringif
 const tell = (room) => { room.touched = Date.now(); room.players.forEach((p, i) => send(p.ws, snapshot(room, i))); };
 
 function deal(room) {
-  Object.assign(room, { sizes: sizesFor(room), made: [], timeUp: false });
+  Object.assign(room, { sizes: sizesFor(room.mode, room.variant, room.laps), made: [], timeUp: false });
   const { puzzle, solution } = stageAt(room, 0);
   Object.assign(room, {
     puzzle, solution, board: puzzle.slice(), own: Array(81).fill(0),
     phase: 'count', startAt: Date.now() + COUNTDOWN_MS, endAt: null, winner: null, left: false, forfeit: false, out: -1, news: null, game: room.game + 1
   });
   for (const p of room.players) Object.assign(p, { board: puzzle.slice(), stage: 0, here: 0, stolen: 0, hits: 0, hole: null, quakeUntil: 0, score: 0, mistakes: 0, squares: 0, lines: 0, lockUntil: 0, again: !!p.bot });
-  const T = TRAPS[room.variant];
-  if (T) {
-    const open = shuffle([...puzzle.keys()].filter((i) => !puzzle[i])), traps = open.splice(0, (room.mode === 'vs' && T.vsCount) || T.count), multi = Array(81).fill(1);
-    if (room.mode === 'vs') {                                         // a Race has no points, only obstacles
-      for (const m of T.multipliers) multi[open.pop()] = m;
-      const lucky = shuffle(traps.slice());
-      for (const m of T.jackpots || []) multi[lucky.pop()] = m;       // some traps pay out
-    }
+  const hidden = bury(room.mode, room.variant, puzzle);
+  if (hidden) {
+    const { traps, multi } = hidden;
     for (const field of room.mode === 'vs' ? [room] : room.players) Object.assign(field, { traps: new Set(traps), multi: multi.slice(), cracks: [] });
     room.symbolHole = traps[0];
   }
@@ -218,7 +205,7 @@ function spring(room, me, i, field) {
     setTimeout(() => { if (room.phase === 'play') tell(room); }, T.ms + 30);
   }
   if (hit === 'holes') {
-    const h = makePuzzle(room.level, '6x4');
+    const h = makePuzzle(room.level, T.size);
     p.hole = { ...h, board: h.puzzle.slice(), symbols: i === room.symbolHole, at: i, worth };
   }
   if (hit === 'mines') for (const k of AROUND[i]) if (field.board[k] && !room.puzzle[k]) {
@@ -371,7 +358,7 @@ wss.on('connection', (ws) => {
   });
 });
 // Between matches, get fresh Master and Legend puzzles ready.
-setInterval(() => { if (![...rooms.values()].some((r) => r.phase === 'play' || r.phase === 'count')) prepare(); }, 400).unref();
+setInterval(() => { if (![...rooms.values()].some((r) => r.phase === 'play' || r.phase === 'count')) prepare(3); }, 400).unref();
 setInterval(() => wss.clients.forEach((ws) => {
   if (!ws.alive) return ws.terminate();
   ws.alive = false; ws.ping();

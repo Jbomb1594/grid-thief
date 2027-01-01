@@ -49,3 +49,7 @@ New in 3.3: Master and Legend, which can't be solved without notes. Medium and u
 New in 3.4: `engine.js` makes a fresh puzzle every time and sorts it by the techniques it needs. The robot now solves the puzzle step by step and stalls on hard steps. Solo has Sprints. Upload `engine.js` along with the other files.
 
 New in 3.4.1: Sprints have five difficulties, set by `SPRINT_LEVELS` in `index.html`.
+
+## Adding a variant
+
+`engine.js` holds one master generator that makes and grades every sudoku, plus a short recipe for each variant (`RECIPES`, `HIDDEN` and `SPRINTS`). Add a recipe for the new variant, then run `npm run check`. It makes puzzles for every level, size and recipe and checks each one with a separate solver.

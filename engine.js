@@ -274,12 +274,16 @@ const Engine = (() => {
   const ready = {};                                      // fresh puzzles waiting to be played
   const shelf = (level, size) => ready[size + level] || (ready[size + level] = []);
   function makePuzzle(level, size = '9x9', patience = 250) {
-    if (level === 'Legend' && size === '9x9' && RARE && !rnd(RARE_ODDS)) { const all = RARE.split(' '); return fromText(all[rnd(all.length)], size); }
+    if (level === 'Legend' && size === '9x9' && RARE && !rnd(RARE_ODDS)) return fromBank(RARE, level, size);
     if (shelf(level, size).length) return shelf(level, size).shift();
     const spare = SPARE[size] && SPARE[size][level], stop = Date.now() + patience;
     for (let n = 0; !spare || n === 0 || Date.now() < stop; n++) { const p = attempt(level, size); if (p) return p; }
-    const all = spare.split(' ');
-    return fromText(all[rnd(all.length)], size);
+    return fromBank(spare, level, size);
+  }
+  // A ready-made puzzle with a new look. Turning one around can change how often it needs notes, so it's graded again every time.
+  function fromBank(text, level, size) {
+    const all = text.split(' ');
+    for (let n = 0, p; ; n++) { p = fromText(all[rnd(all.length)], size); if (n > 60 || fits(study(p.puzzle, GEO[size]), RULES[size][level])) return p; }
   }
   // Does a little work toward the next puzzles. Call it when nothing else is going on; returns false once the shelves are full.
   const WANT = ['Master', 'Legend'].flatMap((l) => ['9x9', '6x6', '6x4'].map((s) => [l, s]));
@@ -290,6 +294,54 @@ const Engine = (() => {
     do { const p = attempt(l, s); if (p) { shelf(l, s).push(p); break; } } while (Date.now() < stop);
     return true;
   }
-  return { nextMove, GEO, CLUES, LEVELS, TECHNIQUES, RULES, solve, study, shuffle, attempt, fromText, makePuzzle, prepare, ready };
+
+  // ---------- recipes ----------
+  // The master above makes and grades every sudoku. A variant only says what's different about it, here and nowhere else:
+  //   sizes    the grids it runs through          laps     repeat that size as often as the host picks
+  //   hide     what's buried in it (see HIDDEN)   symbols  Symboku
+  // To add a variant, add its recipe, then run check_generator.js.
+  const ONE = { sizes: ['9x9'] };
+  const RECIPES = {
+    solo: { standard: ONE, '6x6': { sizes: ['6x6'] }, '6x4': { sizes: ['6x4'] },
+      'symboku-9x9': { sizes: ['9x9'], symbols: true }, 'symboku-6x6': { sizes: ['6x6'], symbols: true }, 'symboku-6x4': { sizes: ['6x4'], symbols: true } },
+    race: { standard: ONE, pyramid: { sizes: ['9x9', '6x6', '6x4', '6x6', '9x9'] }, marathon: { sizes: ['9x9'], laps: true }, holes: { sizes: ['9x9'], hide: 'holes' }, mines: { sizes: ['9x9'], hide: 'mines' } },
+    vs: { thief: ONE, heist: ONE, blitz: ONE, quake: { sizes: ['9x9'], hide: 'quake' }, holes: { sizes: ['9x9'], hide: 'holes' }, mines: { sizes: ['9x9'], hide: 'mines' } }
+  };
+  // How many are buried, what one costs, and the multipliers among the other squares. Multipliers are for VS only.
+  const HIDDEN = {
+    quake: { count: 5, cost: 5, multipliers: [2, 2, 2, 2, 2, 3, 3, 3, 5], ms: 3000 },
+    holes: { count: 7, vsCount: 6, cost: 0, multipliers: [2, 2, 2, 2, 2, 10], jackpots: [5, 5, 5], size: '6x4' },     // fall in, solve a 6x4 to get out; one is Symboku, three pay 5x in VS once you climb out
+    mines: { count: 9, cost: 1, multipliers: [2, 2, 2, 2, 2, 5, 5, 5, 10] }      // blows away the filled squares around it
+  };
+  const sizesFor = (mode, variant, laps = 1) => { const R = RECIPES[mode][variant]; return R.laps ? Array(laps).fill(R.sizes[0]) : R.sizes; };
+  function bury(mode, variant, puzzle) {                 // picks the squares; null if this variant hides nothing
+    const H = HIDDEN[RECIPES[mode][variant].hide]; if (!H) return null;
+    const open = shuffle([...puzzle.keys()].filter((i) => !puzzle[i])), traps = open.splice(0, (mode === 'vs' && H.vsCount) || H.count), multi = Array(puzzle.length).fill(1);
+    if (mode === 'vs') {                                 // a Race has no points, only obstacles
+      for (const m of H.multipliers) multi[open.pop()] = m;
+      const lucky = shuffle(traps.slice());
+      for (const m of H.jackpots || []) multi[lucky.pop()] = m;       // some traps pay out
+    }
+    return { traps, multi };
+  }
+  // Sprints: an easy sudoku, already played until only a few squares are left.
+  const SPRINT_LEVELS = {
+    Easy: { more: 0.625, pace: 2.4, quakes: 1, mines: 2, holes: 1, lives: 3, each: true }, Medium: { more: 0.75, pace: 2.2, quakes: 2, mines: 2, holes: 1, lives: 3 }, Hard: { more: 0.875, pace: 2, quakes: 2, mines: 2, holes: 1, lives: 3 },
+    Expert: { more: 1, pace: 1.8, quakes: 2, mines: 2, holes: 1, lives: 1 }, Master: { more: 1, pace: 1.35, quakes: 2, mines: 2, holes: 1, lives: 1 }
+  };
+  const SPRINTS = [                             // the kinds of round: [name, size, squares left on Expert, seconds to look it over, seconds a square, extras]
+    ['9x9', '9x9', 8, 8, 2.8], ['6x4', '6x4', 7, 3, 1.7], ['6x6', '6x6', 10, 4, 1.8],
+    ['Symboku', '9x9', 8, 9, 3.4, { symbols: true }], ['Symboku 6x4', '6x4', 7, 4, 2, { symbols: true }],
+    ['Earthquake', '9x9', 8, 8, 2.8, { trap: 'quakes', wait: 2 }], ['Landmines', '9x9', 8, 8, 2.8, { trap: 'mines', wait: 12 }], ['Watch Your Step', '9x9', 8, 8, 2.8, { trap: 'holes', wait: 0 }]
+  ];
+  const SPRINT_HOLE = ['Hole', '6x4', 7, 3, 1.7];
+  function sprintRound(level, kind) {
+    const [name, size, left, look, each, extra = {}] = kind, L = SPRINT_LEVELS[level], { puzzle, solution } = makePuzzle('Easy', size);
+    const blank = [...puzzle.keys()].filter((i) => !puzzle[i]), open = shuffle(blank).slice(0, Math.min(Math.round(left * L.more), blank.length - 2)), count = L[extra.trap] || 0;
+    return { name, size, puzzle, solution, open, board: solution.map((d, i) => (open.includes(i) ? 0 : d)), trap: extra.trap, count, at: shuffle(open.slice()).slice(0, count), symbols: !!extra.symbols, secs: (look + open.length * each) * L.pace + count * (extra.wait || 0) };
+  }
+  return { RECIPES, HIDDEN, sizesFor, bury, SPRINT_LEVELS, SPRINTS, SPRINT_HOLE, sprintRound, nextMove, GEO, CLUES, LEVELS, TECHNIQUES, RULES, solve, study, shuffle, attempt, fromText, makePuzzle, prepare, ready };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
+// Run as a background worker, it makes Master and Legend puzzles ahead of time without slowing the game down.
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: [level, size] }) => { let p = null; while (!p) p = Engine.attempt(level, size); self.postMessage([level, size, p]); };
